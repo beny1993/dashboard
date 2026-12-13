@@ -67,6 +67,10 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   `typescript@^6`) to 6.0.2 where npm had locked 6.0.3; the lock was set back to 6.0.3 by hand.
   npm's `overrides` moved to `overrides` in `pnpm-workspace.yaml`, which pnpm reads with the same
   selectors.
+- `patchedDependencies` holds `patches/node-pty@1.1.0.patch`, made with `pnpm patch`: node-pty
+  1.1.0 and 1.2.0-beta.19 both add `.unpacked` after `app.asar` even in a path that already has it,
+  so the pane host, which loads node-pty from `app.asar.unpacked`, found no `spawn-helper` and no
+  shell started in the installed app (panes README). Drop it once a node-pty release fixes this.
 
 ## workflow-decision-4: Releases build on GitHub Actions, unsigned, with no new dependency
 
