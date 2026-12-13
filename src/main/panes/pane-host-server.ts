@@ -1,6 +1,7 @@
 import { paneScreenCopy, type PaneScreenCopy } from './pane-screen-copy';
 import { type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
 import { foregroundName, type PaneShell } from './pane-shell';
+import { failureText } from '../../shared/errors/failure';
 
 // The pane host's half: the shells themselves, kept running whether or not an app is connected. One
 // app at a time; pane-host-entry.ts is the socket around it.
@@ -26,9 +27,10 @@ export function paneHostServer(spawn: Spawn, idle: () => void) {
     let shell: PaneShell;
     try {
       shell = spawn(request);
-    } catch {
-      // The same exit a shell that could not be found gives, as the app answered it before the host.
-      send?.({ type: 'exit', key: request.key, code: 127 });
+    } catch (error: unknown) {
+      // The same exit a shell that could not be found gives, as the app answered it before the host,
+      // with the spawn's own error, which the app logs as why the pane never started.
+      send?.({ type: 'exit', key: request.key, code: 127, unstarted: failureText(error) });
       return;
     }
     const entry: Entry = { shell, request, copy: paneScreenCopy(() => shell), foreground: '' };

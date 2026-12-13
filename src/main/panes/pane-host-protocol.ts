@@ -191,7 +191,8 @@ export type FromHost =
   | { type: 'busy'; proof?: string }
   | { type: 'spawned'; key: string; pid: number }
   | { type: 'data'; key: string; data: string }
-  | { type: 'exit'; key: string; code: number; signal?: number }
+  // `unstarted` is the spawn's error, when the shell never started. An older host leaves it out.
+  | { type: 'exit'; key: string; code: number; signal?: number; unstarted?: string }
   | { type: 'foreground'; key: string; name: string };
 
 // Cuts a stream into its lines and hands each one on parsed. A chunk ends wherever the socket put it,
