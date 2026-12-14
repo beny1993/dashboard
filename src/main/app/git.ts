@@ -55,13 +55,29 @@ export function gitNowOrNull(gitArguments: string[], cwd: string): string | null
   }
 }
 
-// The same for another program, which so far is gh asking about a branch's pull requests.
+// The PATH every program here runs on, when the process's own will not do: the app, started from the
+// Dock, has no Homebrew on its PATH, so gh failed with `spawn gh ENOENT` and no pull request was
+// checked. main.ts hands in the login shell's PATH (shell-path.ts) once at launch. The `dashboard`
+// command never does: it runs in a pane, whose PATH already has gh, and a shell per call would cost it.
+let programPath: (() => Promise<string>) | undefined;
+export function runProgramsOn(path: () => Promise<string>): void {
+  programPath = path;
+}
+
+// A program's environment: the process's own when nothing is laid over it, else the PATH and then the
+// caller's own variables over it, the caller's last so a PATH of its own still wins.
+export function programEnvironment(base: NodeJS.ProcessEnv, path: string | undefined, environment: Record<string, string> | undefined): NodeJS.ProcessEnv | undefined {
+  if (path === undefined && environment === undefined) return undefined;
+  return { ...base, ...(path === undefined ? {} : { PATH: path }), ...environment };
+}
+
+// The same for another program: gh and glab asking about pull requests.
 export async function runProgram(program: string, programArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
   const { stdout } = await runCommand(program, programArguments, {
     cwd,
     maxBuffer: 64 * 1024 * 1024,
     timeout: options.timeout,
-    env: options.environment === undefined ? undefined : { ...process.env, ...options.environment },
+    env: programEnvironment(process.env, await programPath?.(), options.environment),
   });
   return stdout.trimEnd();
 }

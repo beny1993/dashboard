@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOARD_FILE_PATH } from '../board/board-store';
 import { git as runGit, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { DASHBOARD_FOLDER_NAME } from './dashboard-folder';
-import { git } from './git';
+import { git, programEnvironment } from './git';
 import { blockingChanges } from '../ship/ship';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -39,5 +39,23 @@ describe('git', () => {
   // as somebody's uncommitted work refused every card it was given.
   it('hands blockingChanges a board change it still recognises', async () => {
     expect(blockingChanges(await git(['status', '--porcelain'], repository))).toEqual([]);
+  });
+});
+
+describe('programEnvironment', () => {
+  const base = { PATH: '/usr/bin:/bin', HOME: '/home/me' };
+
+  it('leaves the process its own environment when nothing is laid over it', () => {
+    expect(programEnvironment(base, undefined, undefined)).toBeUndefined();
+  });
+
+  it('runs on the login shell\'s PATH, so gh is found from a Dock launch', () => {
+    expect(programEnvironment(base, '/opt/homebrew/bin:/usr/bin', undefined)).toEqual({ PATH: '/opt/homebrew/bin:/usr/bin', HOME: '/home/me' });
+  });
+
+  it('lets the caller\'s own variables win over both', () => {
+    expect(programEnvironment(base, '/opt/homebrew/bin', { PATH: '/mine', DASHBOARD_PROJECT_PATH: '/p' }))
+      .toEqual({ PATH: '/mine', HOME: '/home/me', DASHBOARD_PROJECT_PATH: '/p' });
+    expect(programEnvironment(base, undefined, { X: '1' })).toEqual({ ...base, X: '1' });
   });
 });

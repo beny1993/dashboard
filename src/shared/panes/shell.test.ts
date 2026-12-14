@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentArguments, agentResumeArguments, droppedPathsText, editorArguments, locateCommand, pickShell, quoteForShell, taskArguments, windowsPowerShellWraps } from './shell';
+import { agentArguments, agentResumeArguments, droppedPathsText, editorArguments, locateCommand, pickShell, plainShellArguments, quoteForShell, taskArguments, windowsPowerShellWraps } from './shell';
 import { defaultSettings } from '../settings/settings';
 
 describe('pickShell', () => {
@@ -215,5 +215,17 @@ describe('windowsPowerShellWraps', () => {
     expect(windowsPowerShellWraps('{"command":"node notify done"}')).toBe(false);
     expect(windowsPowerShellWraps('\\"odd count and spaces after')).toBe(false);
     expect(windowsPowerShellWraps('C:\\work')).toBe(false);
+  });
+});
+
+describe('plainShellArguments', () => {
+  it('starts a POSIX shell as a login shell, so .zprofile puts Homebrew on its PATH', () => {
+    expect(plainShellArguments('/bin/zsh')).toEqual(['-l']);
+    expect(plainShellArguments('/usr/bin/bash')).toEqual(['-l']);
+  });
+
+  it('gives PowerShell nothing, having no -l', () => {
+    expect(plainShellArguments('powershell.exe')).toEqual([]);
+    expect(plainShellArguments('/usr/local/bin/pwsh')).toEqual([]);
   });
 });

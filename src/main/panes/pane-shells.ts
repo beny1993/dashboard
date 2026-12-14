@@ -1,4 +1,4 @@
-import { editorArguments } from '../../shared/panes/shell';
+import { editorArguments, plainShellArguments } from '../../shared/panes/shell';
 import { EDITOR_INDEX, paneFromId, sizeOfPane } from '../../shared/panes/terminals';
 import { editorSocket, keptEditorSocket, removeSocket } from '../nvim/nvim-remote';
 import { paneKey } from './pane-host-protocol';
@@ -84,6 +84,8 @@ export function paneShells(main: {
       const socket = editorSocketOf(paneFromId(id).slot);
       removeSocket(socket);
       paneArguments = editorArguments(shellCommand, socket);
+    } else if (paneArguments.length === 0) {
+      paneArguments = plainShellArguments(shellCommand);
     }
     const { slot, index } = paneFromId(id);
     const projectPath = main.projectPath(slot) ?? '';

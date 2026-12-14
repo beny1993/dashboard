@@ -159,9 +159,10 @@ describe('paneShells', () => {
     made.spawn(WORKER);
     expect(made.requests.map((request) => request.scope)).toEqual([
       { unit: 'agent-dashboard-2.scope', file: 'scoped', args: ['/bin/zsh', '-ilc', 'claude'] },
-      { unit: 'shell-dashboard-1.scope', file: 'scoped', args: ['/bin/zsh'] },
+      { unit: 'shell-dashboard-1.scope', file: 'scoped', args: ['/bin/zsh', '-l'] },
     ]);
     expect(made.requests[0]).toMatchObject({ file: '/bin/zsh', args: ['-ilc', 'claude'] });
+    expect(made.requests[1]).toMatchObject({ file: '/bin/zsh', args: ['-l'] });
     expect(made.scopeUnits.get(AGENT)).toBe('agent-dashboard-2.scope');
   });
 

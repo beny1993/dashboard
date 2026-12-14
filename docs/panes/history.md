@@ -46,3 +46,6 @@ One line per merged change: date and why.
 - 2026-12-14 — Plain shells start in the installed app: on macOS node-pty, loaded by the pane host
   from app.asar.unpacked, looked for spawn-helper under app.asar.unpacked.unpacked; a spawn the host
   cannot make logs its error
+- 2026-12-14 — Plain shells start as login shells (`-l`): a New Terminal pane ran zsh interactive
+  but not login, on the Dock's PATH, so `.zprofile`'s `brew shellenv` never ran and lazygit was
+  `command not found`
