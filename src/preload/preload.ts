@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
 import type { DashboardBridge } from '../shared/app/bridge';
 
 const bridge: DashboardBridge = {
@@ -68,6 +68,7 @@ const bridge: DashboardBridge = {
   getSettings: () => ipcRenderer.invoke('settings:read'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:write', settings),
   onSettingsChange: (listener) => ipcRenderer.on('settings:change', (_event, loaded) => listener(loaded)),
+  setZoom: (factor) => webFrame.setZoomFactor(factor),
   moveCard: (request) => ipcRenderer.invoke('card:move', request),
   listWorktrees: () => ipcRenderer.invoke('worktree:list'),
   onWorktreeChange: (listener) =>

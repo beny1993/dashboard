@@ -345,6 +345,21 @@ describe('host and remote', () => {
   });
 });
 
+describe('the window zoom', () => {
+  it('keeps a factor in range and reads anything else as 100%', () => {
+    expect(parseSettings({ zoom: 1.2 }, false).zoom).toBe(1.2);
+    for (const zoom of [0.5, 3, '1', null, Number.NaN]) {
+      expect(parseSettings({ zoom }, false).zoom).toBe(1);
+    }
+    expect(parseSettings({}, false).zoom).toBe(1);
+  });
+
+  it('leaves 100% out of the file and keeps a chosen level', () => {
+    expect(withoutShipped({ zoom: 1 }, false)).toEqual({});
+    expect(withoutShipped({ zoom: 1.25 }, false)).toEqual({ zoom: 1.25 });
+  });
+});
+
 describe('the window opacity', () => {
   it('reads a number from 0.2 to 1, and anything else as the shipped 1', () => {
     expect(parseSettings({ opacity: 0.7 }, false).opacity).toBe(0.7);

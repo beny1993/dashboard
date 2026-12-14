@@ -4,6 +4,8 @@ import type { Mode } from './modes';
 import type { Direction } from '../panes/terminals';
 import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
 import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
+import type { ZoomDirection } from '../app/zoom';
+import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
 export type LineEdit = 'kill-word' | 'kill-line-start' | 'kill-line-end' | 'yank' | 'yank-pop';
@@ -23,6 +25,7 @@ export type Action =
   | { kind: 'worktrees' }
   | { kind: 'whats-new' }
   | { kind: 'updates' }
+  | { kind: 'window-zoom'; direction: ZoomDirection }
 | { kind: 'needs-you-next' }
   | { kind: 'mode-set'; mode: Mode }
   | { kind: 'terminal-focus'; index: number }
@@ -160,6 +163,9 @@ export type ActionEntry = {
   // runs have these: nine rows saying "Jump to tab 4" is not a help dialog, it is a list.
   family?: string;
   familyDescription?: string;
+  // Heard with Shift held as well, when no row has that keystroke: Cmd+= is also Cmd+Plus, the same
+  // key with Shift on a US keyboard. Only for a row whose Shift spelling means the same thing.
+  shiftToo?: true;
 };
 
 const DIRECTIONS: Direction[] = ['left', 'down', 'up', 'right'];
@@ -287,6 +293,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     group: 'app', scope: 'global',
     action: { kind: 'updates' }, mac: 'Ctrl+Shift+G', other: 'Ctrl+Shift+G',
   },
+  ...WINDOW_ZOOM_ACTIONS,
   {
     name: 'mode-terminals', description: 'Terminals mode', group: 'modes', scope: 'global',
     action: { kind: 'mode-set', mode: 'terminals' }, mac: 'Ctrl+T', other: 'Ctrl+T',

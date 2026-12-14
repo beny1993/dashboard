@@ -19,3 +19,6 @@ One line per merged change: date and why.
 - 2026-11-29 — letter-keys.test.ts and key-modifiers.test.ts read a key through one shared
   `readsKey`: letter-keys knew a keystroke only as `event` or `input`, so `(e) => e.key` or a
   destructured key went uncounted (keys-rule-1)
+- 2026-12-14 — Cmd+=, Cmd+- and Cmd+0 (Ctrl off macOS) zoom the whole window, kept as the settings
+  file's `zoom` line: there was only Alt+F's pane zoom and the terminals' font size
+  (keys-decision-5)

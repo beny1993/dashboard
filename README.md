@@ -194,6 +194,7 @@ Mod is Cmd on macOS, Ctrl on Linux and Windows.
 | Open the project list | Ctrl+S |
 | Settings | Ctrl+, |
 | Jump to project N | Ctrl+1..9 |
+| Zoom the whole window in, out, back to 100% (kept across restarts) | Mod+=, Mod+-, Mod+0 |
 
 Every other key is in Ctrl+H, printed from the one table in `src/shared/keys/actions.ts`, so that
 dialog is always current where this file might not be: the screen in front of you first, then the

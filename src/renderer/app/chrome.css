@@ -19,9 +19,10 @@
 }
 
 /* Only macOS draws traffic lights over this row, so only there does the text step aside for them.
-   80px clears the three lights plus the 13px inset main.ts places them at. */
+   80px clears the three lights plus the 13px inset main.ts places them at. The lights are native and
+   never zoom, so the padding is divided by the window's zoom (settings.zoom) to stay 80 screen pixels. */
 .mac #title {
-  padding-left: 80px;
+  padding-left: calc(80px / var(--zoom, 1));
 }
 
 #status {
