@@ -93,7 +93,7 @@ describe('paneHostServer', () => {
     const heard: ShellExit[] = [];
     shell.onExit((event) => heard.push(event));
     if (exit?.type === 'exit') shell.hear(exit);
-    expect(heard).toStrictEqual([{ exitCode: 0, signal: 9, lost: undefined }]);
+    expect(heard).toStrictEqual([{ exitCode: 0, signal: 9, lost: undefined, unstarted: undefined }]);
   });
 
   it('keeps a shell running with no app connected, and tells the next app its screen', () => {
@@ -145,12 +145,19 @@ describe('paneHostServer', () => {
     expect(spawned[0].written).toEqual(['<pause>', '<resume>']);
   });
 
-  it('answers a shell that cannot start with the exit a missing shell gives', () => {
+  // The spawn's error rides with the 127 to main's shell, which logs it as why the pane never started.
+  it('answers a shell that cannot start with the exit a missing shell gives, and its error', () => {
     const sent: FromHost[] = [];
-    const host = paneHostServer(() => { throw new Error('ENOENT'); }, () => undefined);
+    const host = paneHostServer(() => { throw new Error('posix_spawnp failed.'); }, () => undefined);
     host.connect((message) => sent.push(message));
     host.receive({ type: 'spawn', ...request('k') });
-    expect(sent.at(-1)).toEqual({ type: 'exit', key: 'k', code: 127 });
+    const exit = sent.at(-1);
+    expect(exit).toEqual({ type: 'exit', key: 'k', code: 127, unstarted: 'posix_spawnp failed.' });
+    const shell = hostShell('k', { pid: 0, cols: 80, rows: 24, foreground: '' }, '', () => undefined);
+    const heard: ShellExit[] = [];
+    shell.onExit((event) => heard.push(event));
+    if (exit?.type === 'exit') shell.hear(exit);
+    expect(heard).toEqual([{ exitCode: 127, unstarted: 'posix_spawnp failed.' }]);
   });
 
   it('sends a pane\'s foreground only when it changes, and nothing with no app connected', () => {

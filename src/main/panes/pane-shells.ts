@@ -147,14 +147,14 @@ export function paneShells(main: {
       if (output.length > 2 * DEATH_OUTPUT_KEPT) output = output.slice(-DEATH_OUTPUT_KEPT);
       main.send('pty:data', id, data);
     });
-    shell.onExit(({ exitCode, signal, lost }) => {
+    shell.onExit(({ exitCode, signal, lost, unstarted }) => {
       // Only when this is still the pane's shell. A ship kills the shell in the pane it takes and
       // starts the agent in the same tick, and the killed shell's exit arrives after that: without the
       // check it would drop the agent out of the map, leaving nothing for your keystrokes to reach, and
       // tell the renderer a pane that is busy working had died.
       if (shells.get(id) !== shell) return;
       shells.delete(id);
-      main.ended(id, { code: exitCode, signal, output: output.slice(-DEATH_OUTPUT_KEPT), lost });
+      main.ended(id, { code: exitCode, signal, output: output.slice(-DEATH_OUTPUT_KEPT), lost, unstarted });
       copy.exit(exitCode);
       main.send('pty:exit', id, exitCode);
     });
