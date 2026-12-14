@@ -140,6 +140,8 @@ its own side. `eslint.config.test.ts` pins each of those.
   its test fails a `let x: Promise<…> | undefined` memo anywhere else in src/main
 - A read kept only once its answer is ok, and run again by the next caller after a failed one:
   `readUntilAnswered` in `read-once.ts`
+- A read whose ok answer is kept, and whose failed one is handed out at once and read again behind
+  the callers at most once per cool-down: `readWithCoolDown` in `read-once.ts`
 - The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from, and
   the cache base (`XDG_CACHE_HOME`, else `~/.cache`) the panes' temporary folders sit under:
   `config-home.ts`; its test fails a second reading of either anywhere else in src/main
