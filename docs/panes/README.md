@@ -211,8 +211,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   runs its shells itself.
 - Given the installed app, when a pane's shell starts in the pane host, then it
   runs. The host is plain node, so it loads node-pty from `app.asar.unpacked`,
-  and node-pty 1.1.0 turned that path into `app.asar.unpacked.unpacked` looking
-  for its `spawn-helper`: every shell died with exit 127.
+  and on macOS node-pty 1.1.0 turned that path into `app.asar.unpacked.unpacked`
+  looking for its `spawn-helper`: every shell died with exit 127. Linux and
+  Windows use no `spawn-helper`, so only a mac build shows the bug.
   `patches/node-pty@1.1.0.patch` adds `.unpacked` only where it is missing.
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`

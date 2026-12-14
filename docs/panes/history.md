@@ -43,6 +43,6 @@ One line per merged change: date and why.
 - 2026-11-29 — A dead pane is cleared when main says its new shell started, whichever door started
   it: nvim brought back by its key kept stale print widths, and a ship into a dead pane left it
   reading as exited
-- 2026-12-14 — Plain shells start in the installed app: node-pty, loaded by the pane host from
-  app.asar.unpacked, looked for spawn-helper under app.asar.unpacked.unpacked; a spawn the host
+- 2026-12-14 — Plain shells start in the installed app: on macOS node-pty, loaded by the pane host
+  from app.asar.unpacked, looked for spawn-helper under app.asar.unpacked.unpacked; a spawn the host
   cannot make logs its error

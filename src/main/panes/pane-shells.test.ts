@@ -96,6 +96,13 @@ describe('paneShells', () => {
     expect(made.ended).toEqual([[AGENT, { code: 1, output: '', lost: 'its connection closed' }]]);
   });
 
+  it('ends a pane whose shell the host could not start with the host\'s error', () => {
+    const made = shells();
+    made.spawn(AGENT);
+    made.spawned[0].exit({ exitCode: 127, unstarted: 'posix_spawnp failed.' });
+    expect(made.ended).toEqual([[AGENT, { code: 127, output: '', unstarted: 'posix_spawnp failed.' }]]);
+  });
+
   // A pane let go of is no death: its exit arrives after the drop and says nothing.
   it('does not end a pane it dropped', () => {
     const made = shells();
