@@ -215,6 +215,11 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   looking for its `spawn-helper`: every shell died with exit 127. Linux and
   Windows use no `spawn-helper`, so only a mac build shows the bug.
   `patches/node-pty@1.1.0.patch` adds `.unpacked` only where it is missing.
+- Given a fresh worktree on macOS, when `pnpm install` has run, then a pane's
+  shell starts. node-pty 1.1.0's tarball ships its prebuilt `spawn-helper`
+  without the exec bit, so with no `build/Release` every spawn failed with
+  `posix_spawnp failed`; the same patch sets the bit, and
+  `spawn-helper.test.ts` fails without it.
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
   and the spawn's own error.
