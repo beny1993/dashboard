@@ -4,6 +4,7 @@ import { terminalId, EDITOR_INDEX } from '../../shared/panes/terminals';
 import { screens } from '../../shared/remote-host/screens';
 import type { PaneHost } from './pane-host-client';
 import { foregroundName, type PaneShell, type ShellExit } from './pane-shell';
+import { plainShellArguments } from '../../shared/panes/shell';
 import type { SpawnRequest } from './pane-host-protocol';
 import { paneShells } from './pane-shells';
 import type { Death } from './dead-agent';
@@ -25,12 +26,15 @@ function fakeShell(kept?: boolean): FakeShell {
   };
 }
 
+// A plain pane's shell on the machine the test runs on: a login shell on a mac only (panes-decision-2).
+const LOGIN = plainShellArguments('/bin/zsh', process.platform);
+
 const EDITOR = terminalId(0, EDITOR_INDEX);
 const WORKER = terminalId(0, 1);
 const AGENT = terminalId(0, 2);
 
 // Every scope asked for is granted as `<kind>-<id>.scope`, wrapping the command in `scoped`.
-function shells({ holds = true, spawnFails = false } = {}) {
+function shells({ holds = true, spawnFails = false, shellCommand = '/bin/zsh' } = {}) {
   let hostSpawned = 0;
   const told: string[] = [];
   const requests: SpawnRequest[] = [];
@@ -55,7 +59,7 @@ function shells({ holds = true, spawnFails = false } = {}) {
       [AGENT, { args: ['-ilc', 'claude'], directory: '/work' }],
     ]),
     screens: screens(), environment: {}, leases: paneLeases({ take: () => null, release: (projectPath, index) => { released.push(`${projectPath} ${index}`); }, releaseProject: () => undefined, prune: () => undefined }, temporaryFolders(null)),
-    temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => '/bin/zsh',
+    temporary: '/nonexistent', userData: '/nonexistent-user-data', shellCommand: () => shellCommand,
     scoped: (request: ScopeRequest) => ({ file: 'scoped', args: [request.file, ...request.args], unit: `${request.kind}-${request.id}.scope` }),
     projectPath: () => '/home/me/dashboard', send: (...message) => { sent.push(message); }, keepsScreens: () => false, ended: (id, death) => { ended.push([id, death]); },
     workerState: (id, state) => { told.push(`${id} ${state}`); }, turnOver: (id) => { told.push(`${id} over`); },
@@ -159,10 +163,17 @@ describe('paneShells', () => {
     made.spawn(WORKER);
     expect(made.requests.map((request) => request.scope)).toEqual([
       { unit: 'agent-dashboard-2.scope', file: 'scoped', args: ['/bin/zsh', '-ilc', 'claude'] },
-      { unit: 'shell-dashboard-1.scope', file: 'scoped', args: ['/bin/zsh'] },
+      { unit: 'shell-dashboard-1.scope', file: 'scoped', args: ['/bin/zsh', ...LOGIN] },
     ]);
     expect(made.requests[0]).toMatchObject({ file: '/bin/zsh', args: ['-ilc', 'claude'] });
+    expect(made.requests[1]).toMatchObject({ file: '/bin/zsh', args: LOGIN });
     expect(made.scopeUnits.get(AGENT)).toBe('agent-dashboard-2.scope');
+  });
+
+  it('starts a plain pane\'s PowerShell with no arguments, having no -l', () => {
+    const made = shells({ shellCommand: 'powershell.exe' });
+    made.spawn(WORKER);
+    expect(made.requests[0]).toMatchObject({ file: 'powershell.exe', args: [] });
   });
 
   // pane-shell.ts's foregroundName says why.

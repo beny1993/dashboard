@@ -134,12 +134,12 @@ Nobody has to move a shipped card: the app does it (board-decision-6). Handing a
 card to an agent, by a ship, the review, `pane run --card` or a restore at
 launch, writes its branch on it and moves it into Doing, unless it is in Doing
 or past it already. From then on the
-app asks `gh pr list --head <branch>` about it, one call per card, when main
-receives a worker's report, when the board is shown, and every minute, and records the number
-it finds. On a project whose remote's host does not name github it asks `glab mr list
---source-branch <branch>` instead, and records the merge request the same way, its iid
-as the number (ship-decision-5, `merge-request.ts`); its glyph is read from the merge
-status alone, which says running and mergeable but not a failed pipeline:
+app asks `gh pr list --head <branch>` about it, on the login shell's PATH, one call per card, when
+main receives a worker's report, when the board is shown, and every minute, and records the number
+it finds. On a project whose remote's host does not name github it asks
+`glab mr list --source-branch <branch>` instead, and records the merge request the same way, its iid
+as the number (ship-decision-5, `merge-request.ts`); its glyph is read from the merge status alone,
+which says running and mergeable but not a failed pipeline:
 
 - open: the card goes into Review, as the app's own move, so the review loop
   starts the way it does when the sweep moves it (autoLoop decides). A card in

@@ -60,3 +60,6 @@ One line per merged change: date and why.
 - 2026-11-30 — A pane's end, and a screen session's, is logged by its cause (signal, memory, pane
   host lost) at warn: an agent killed by SIGKILL, which node-pty reports as exit code 0, read as a
   clean exit at info, and a screen's death was not logged at all
+- 2026-12-14 — gh, glab and git run from main on the login shell's PATH: started from the Dock the
+  app's PATH has no Homebrew, so gh failed with `spawn gh ENOENT`, no pull request was checked and
+  no card moved

@@ -123,7 +123,11 @@ its own side. `eslint.config.test.ts` pins each of those.
 - What `process.env` holds before main builds on it: `launch-environment.ts` (the `.env`, then the
   SSH agent), `ssh-agent.ts` and its test (on Linux, an `SSH_AUTH_SOCK` missing or naming a gone
   socket is taken from `systemctl --user show-environment`, else a login shell started without the
-  app's own), `shell-path.ts` (what the login shell sets; its PATH read once for the whole app)
+  app's own), `shell-path.ts` (what the login shell, `$SHELL`, sets; its PATH kept once the shell
+  answers; after a timeout or failure, logged once, callers get the app's own at once and it is
+  read again behind them at most once a minute (`readWithCoolDown`); relative entries dropped; every
+  `runProgram` and `gitNow` call in main, gh, glab and git, runs on it: `runProgramsOn` in `git.ts`,
+  read at launch)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`
 - A JSON file of string values read as empty when broken: `string-record-file.ts`
 - A read that answers null for a missing file and throws every other failure: `missing-file.ts`
@@ -136,6 +140,8 @@ its own side. `eslint.config.test.ts` pins each of those.
   its test fails a `let x: Promise<…> | undefined` memo anywhere else in src/main
 - A read kept only once its answer is ok, and run again by the next caller after a failed one:
   `readUntilAnswered` in `read-once.ts`
+- A read whose ok answer is kept, and whose failed one is handed out at once and read again behind
+  the callers at most once per cool-down: `readWithCoolDown` in `read-once.ts`
 - The XDG config base (`XDG_CONFIG_HOME`, else `~/.config`) every config folder starts from, and
   the cache base (`XDG_CACHE_HOME`, else `~/.cache`) the panes' temporary folders sit under:
   `config-home.ts`; its test fails a second reading of either anywhere else in src/main

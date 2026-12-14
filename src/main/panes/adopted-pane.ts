@@ -1,4 +1,5 @@
 import { EDITOR_INDEX } from '../../shared/panes/terminals';
+import { isPlainShell } from '../../shared/panes/shell';
 import { agentToResume, type PaneConversation } from '../workers/claude-resume';
 import { paneOfKey, type Survivor } from './pane-host-protocol';
 import type { PaneCommand } from '../../shared/panes/pane-reading';
@@ -13,7 +14,7 @@ import type { WorktreeEntry } from '../../shared/app/bridge';
 // The editor is kept too: in the host its nvim listens on a socket named after the project
 // (nvim-remote.ts's keptEditorSocket), which the next launch works out again. It comes back as the
 // editor, so a restart of it later runs nvim, not the arguments it was started with; no card or main
-// claims it.
+// claims it. A plain shell comes back as one, whatever it was started with: `-l` on a mac.
 export type AdoptedPane = { command: PaneCommand; card: WorktreeEntry | undefined; worker: boolean };
 
 export function adoptedPane(
@@ -27,7 +28,7 @@ export function adoptedPane(
   if (index === EDITOR_INDEX) return { command: { args: 'editor', directory: survivor.cwd }, card: undefined, worker: false };
   const conversation = saved ?? { session: '', directory: survivor.cwd };
   return {
-    command: { args: survivor.args, directory: survivor.cwd },
+    command: { args: isPlainShell(survivor.args) ? [] : survivor.args, directory: survivor.cwd },
     card: agentToResume(entries, panesBeforeLaunch, conversation, projectPath, index, realPath),
     worker: saved?.dispatched === true,
   };

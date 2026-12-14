@@ -5,7 +5,6 @@ import { setTimeout as pause } from 'node:timers/promises';
 import type { Refused, WorktreeEntry, WorktreeRemoval } from '../../../shared/app/bridge';
 import { git, runProgram } from '../../app/git';
 import { baseBranch } from '../../app/base-branch';
-import { loginShellPathOnce } from '../../app/shell-path';
 import { boardNotOnOrigin } from '../../ship/board-on-origin';
 import { startLeftoverSweep } from '../../ship/leftover-sweep';
 import { bind, isRefused, type BoundAction } from '../action';
@@ -32,12 +31,11 @@ async function removed(result: Promise<WorktreeRemoval | Refused>): Promise<Work
   return isRefused(answer) ? { ok: false, message: answer.refused, dirty: [] } : answer;
 }
 
-// The app's own PATH lacks what the shell's startup files add (pnpm under PNPM_HOME, Homebrew's npm) when
-// it was started from a launcher, so the install runs on the shell's. A worktreeSetup reads the project's
-// own folder as DASHBOARD_PROJECT_PATH, to share what is there.
+// The install runs on the login shell's PATH as every program from main does (git.ts's runProgramsOn):
+// the app's own lacks pnpm under PNPM_HOME and Homebrew's npm when it was started from a launcher. A
+// worktreeSetup reads the project's own folder as DASHBOARD_PROJECT_PATH, to share what is there.
 async function install(program: string, programArguments: string[], cwd: string, projectPath: string): Promise<string> {
-  const environment = { PATH: await loginShellPathOnce(), DASHBOARD_PROJECT_PATH: projectPath };
-  return runProgram(program, programArguments, cwd, { timeout: INSTALL_TIMEOUT_MS, environment });
+  return runProgram(program, programArguments, cwd, { timeout: INSTALL_TIMEOUT_MS, environment: { DASHBOARD_PROJECT_PATH: projectPath } });
 }
 
 export function worktreeActions(main: Omit<WorktreeRemovePorts, 'boardNotOnOrigin'>) {

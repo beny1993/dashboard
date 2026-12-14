@@ -6,13 +6,41 @@ export function readOnce<T>(read: () => Promise<T>): () => Promise<T> {
 }
 
 // A read whose answer is kept only once it is ok: a failed one is read again by the next caller, so an
-// answer lost while GitHub was away is asked for again when it may be back.
+// answer lost while GitHub was away is asked for again when it may be back. Callers that ask while a
+// read is under way share it, rather than each starting one.
 export function readUntilAnswered<T extends { ok: boolean }>(read: () => Promise<T>): () => Promise<T> {
   let kept: T | undefined;
-  return async () => {
-    if (kept !== undefined) return kept;
-    const answer = await read();
-    if (answer.ok) kept = answer;
-    return answer;
+  let reading: Promise<T> | null = null;
+  return () => {
+    if (kept !== undefined) return Promise.resolve(kept);
+    reading ??= read().then((answer) => {
+      if (answer.ok) kept = answer;
+      return answer;
+    }).finally(() => { reading = null; });
+    return reading;
+  };
+}
+
+// A read whose ok answer is kept, and whose failed one is not waited on twice: only the first caller
+// waits (and those asking during its read). After a failure every caller is handed that answer at
+// once, and a read is started behind them at most once per `coolDown` milliseconds; an ok one is
+// kept from then on. For a read that can take seconds to fail (a login shell's rc that never
+// finishes), where waiting on it per caller would be the failure every time.
+export function readWithCoolDown<T extends { ok: boolean }>(read: () => Promise<T>, coolDown: number, now: () => number = Date.now): () => Promise<T> {
+  let last: T | undefined;
+  let reading: Promise<T> | null = null;
+  let started = 0;
+  const start = (): Promise<T> => {
+    started = now();
+    reading ??= read().then((answer) => {
+      last = answer;
+      return answer;
+    }).finally(() => { reading = null; });
+    return reading;
+  };
+  return () => {
+    if (last === undefined) return reading ?? start();
+    if (!last.ok && reading === null && now() - started >= coolDown) void start();
+    return Promise.resolve(last);
   };
 }

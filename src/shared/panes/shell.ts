@@ -116,11 +116,11 @@ export function droppedPathsText(paths: string[], shellCommand: string): string 
 // Login and interactive, because the PATH is split across both halves and nvim needs all of it:
 // `brew shellenv` lives in .zprofile, which only -l reads, while fnm, nvm, rbenv, pyenv and mise all
 // initialise from .zshrc, which only -i reads. Take just one and nvim's language servers fail with
-// "node: command not found" while the terminal pane beside them runs node fine. The five panes spawn an
-// interactive shell, so -i is also what makes this the same PATH they have, as advertised. The rc file
-// costs about three quarters of a second, paid once when you first press Ctrl+N for a project, not per
-// keystroke. `exec` leaves nvim as the pane's only process rather than parking a shell above it for as
-// long as the pane is open.
+// "node: command not found" while the terminal pane beside them runs node fine. On a mac the five
+// panes spawn a login and interactive shell (plainShellArguments), so this is the same PATH they have.
+// The rc file costs about three quarters of a second, paid once when you first press Ctrl+N for a
+// project, not per keystroke. `exec` leaves nvim as the pane's only process rather than parking a
+// shell above it for as long as the pane is open.
 //
 // `--listen` is how anything else reaches this nvim once it is up: Ctrl+` sends the focused pane's
 // scrollback to it over that socket. nvim creates the socket as it starts, well before its plugins
@@ -143,6 +143,22 @@ export function editorArguments(shellCommand: string, socket: string): string[] 
 // resumed after a restart must start exactly the way the ship started it.
 function asPaneProcess(shellCommand: string, command: string): string[] {
   return isPowerShell(shellCommand) ? ['-Command', command] : ['-lic', `exec ${command}`];
+}
+
+// A plain terminal pane's shell, which the pane's command records as no arguments at all. On a mac a
+// login shell, as Terminal.app starts one: zsh reads .zprofile, where `brew shellenv` lives, only as a
+// login shell, and the app started from the Dock has no Homebrew on its PATH, so lazygit typed at a
+// plain pane's prompt was `command not found`. The pty makes it interactive as well. Elsewhere none,
+// as Linux terminals start theirs (panes-decision-2); PowerShell has no -l anywhere.
+const LOGIN = '-l';
+export function plainShellArguments(shellCommand: string, platform: string): string[] {
+  return platform === 'darwin' && !isPowerShell(shellCommand) ? [LOGIN] : [];
+}
+
+// Whether a shell's arguments are a plain pane's: what the pane host says a kept shell was started
+// with, which the pane's command records as none (runsAnAgent reads any argument as an agent).
+export function isPlainShell(shellArguments: readonly string[]): boolean {
+  return shellArguments.length === 0 || (shellArguments.length === 1 && shellArguments[0] === LOGIN);
 }
 
 // The agent pane runs `claude` through the same shell the editor pane runs nvim through, and for the
