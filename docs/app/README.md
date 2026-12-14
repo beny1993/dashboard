@@ -123,7 +123,8 @@ its own side. `eslint.config.test.ts` pins each of those.
   SSH agent), `ssh-agent.ts` and its test (on Linux, an `SSH_AUTH_SOCK` missing or naming a gone
   socket is taken from `systemctl --user show-environment`, else a login shell started without the
   app's own), `shell-path.ts` (what the login shell, `$SHELL`, sets; its PATH kept once the shell
-  answers, a timeout or failure logged once and read again, relative entries dropped; every
+  answers; after a timeout or failure, logged once, callers get the app's own at once and it is
+  read again behind them at most once a minute (`readWithCoolDown`); relative entries dropped; every
   `runProgram` and `gitNow` call in main, gh, glab and git, runs on it: `runProgramsOn` in `git.ts`,
   read at launch)
 - Atomic write, and a write skipped when the bytes match (`replaceFileIfChanged`): `replace-file.ts`

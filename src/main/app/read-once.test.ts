@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { codeOf, sourceFiles } from '../testing/source-files';
-import { readOnce, readUntilAnswered } from './read-once';
+import { readOnce, readUntilAnswered, readWithCoolDown } from './read-once';
 
 describe('readOnce', () => {
   it('runs the reader once, on the first ask, for concurrent and later callers', async () => {
@@ -42,5 +42,33 @@ describe('readUntilAnswered', () => {
     const read = readUntilAnswered(() => Promise.resolve({ ok: false, output: `${++runs}` }));
     expect(await Promise.all([read(), read()])).toEqual([{ ok: false, output: '1' }, { ok: false, output: '1' }]);
     expect(await read()).toEqual({ ok: false, output: '2' });
+  });
+});
+
+describe('readWithCoolDown', () => {
+  it('answers a failed read at once, reading again behind it at most once per cool-down', async () => {
+    let runs = 0;
+    let clock = 0;
+    const read = readWithCoolDown(() => Promise.resolve({ ok: ++runs > 2, output: `${runs}` }), 60_000, () => clock);
+    expect(await read()).toEqual({ ok: false, output: '1' });
+    expect(await read()).toEqual({ ok: false, output: '1' });
+    expect(runs).toBe(1);
+    clock = 60_000;
+    expect(await read()).toEqual({ ok: false, output: '1' });
+    expect(runs).toBe(2);
+    expect(await read()).toEqual({ ok: false, output: '2' });
+    clock = 120_000;
+    await read();
+    expect(await read()).toEqual({ ok: true, output: '3' });
+    clock = 999_999;
+    expect(await read()).toEqual({ ok: true, output: '3' });
+    expect(runs).toBe(3);
+  });
+
+  it('has the callers asking during the first read share it', async () => {
+    let runs = 0;
+    const read = readWithCoolDown(() => Promise.resolve({ ok: true, output: `${++runs}` }), 60_000);
+    expect(await Promise.all([read(), read()])).toEqual([{ ok: true, output: '1' }, { ok: true, output: '1' }]);
+    expect(runs).toBe(1);
   });
 });

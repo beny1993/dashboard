@@ -6,7 +6,7 @@ import { withReportsHeard } from './reports-heard';
 import { signingHooks } from './main-hooks';
 import type { HookTold } from '../workers/session-cli';
 import type { StopWaiting } from '../../shared/workers/worker-roster';
-import { loginShellPathOnce } from '../app/shell-path';
+import { loginShellSearchPath } from '../app/shell-path';
 import { randomUUID } from 'node:crypto';
 import { replaceFile } from '../app/replace-file';
 import path from 'node:path';
@@ -201,7 +201,7 @@ export function registerChatSessions(
     const { query } = await import('@anthropic-ai/claude-agent-sdk');
     // Read while the shell's PATH and the scope are awaited; it never rejects.
     const chrome = chromeArgumentsFor(host.environment, homedir());
-    const shellPath = loginShellPathOnce();
+    const shellPath = loginShellSearchPath();
     const opened = conversation(slot, projectPath);
     const worker = opened.screen;
     // The pane the session is, as every terminal pane is told: a page's main is its place 0.

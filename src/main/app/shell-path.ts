@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { readUntilAnswered } from './read-once';
+import { readWithCoolDown } from './read-once';
 
 // The PATH a pane's shell builds from its startup files, which the app itself never read when it was
 // started from a launcher: without it a hook running `node`, an MCP server started with `npx` or a
@@ -47,11 +47,14 @@ function loginShellPath(): Promise<ShellPath> {
 
 // The login shell's PATH for the whole app ($SHELL's, which may not be the shell settings.shellCommand
 // gives the panes: the app has no other login shell to ask before any pane is open). Kept once the
-// shell answers. A read that timed out or failed is not kept: the next caller asks again, or a slow
-// rc on a cold first launch would leave gh off the PATH until a restart. Every gh, glab and git call
-// from main, a Claude session and a worktree's install share it, so a tool one finds the others find.
-export const loginShellPathRead = readUntilAnswered(loginShellPath);
-export const loginShellPathOnce = async (): Promise<string> => (await loginShellPathRead()).path;
+// shell answers. A read that timed out or failed is read again, or a slow rc on a cold first launch
+// would leave gh off the PATH until a restart, but behind the callers and at most once a minute: they
+// get the app's own at once, where waiting five seconds each made every git call of a board sync
+// wait on a shell that never answers. Every gh, glab and git call from main, a Claude session and a
+// worktree's install share it, so a tool one finds the others find.
+const RETRY_COOL_DOWN_MS = 60_000;
+export const loginShellPathRead = readWithCoolDown(loginShellPath, RETRY_COOL_DOWN_MS);
+export const loginShellSearchPath = async (): Promise<string> => (await loginShellPathRead()).path;
 
 // The same for main's programs (git.ts's runProgramsOn), saying when it fell back to the app's own:
 // once per run of failures, not for every gh call while the shell keeps failing.

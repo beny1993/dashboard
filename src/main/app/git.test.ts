@@ -1,11 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { BOARD_FILE_PATH } from '../board/board-store';
 import { git as runGit, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { DASHBOARD_FOLDER_NAME } from './dashboard-folder';
-import { chmodSync } from 'node:fs';
-import { afterEach } from 'vitest';
 import { git, programEnvironment, runProgram, runProgramsOn } from './git';
 import { blockingChanges } from '../ship/ship';
 import { temporaryFolder } from '../testing/temporary-folder';
