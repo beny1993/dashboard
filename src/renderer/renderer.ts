@@ -13,7 +13,8 @@ import './drawer/drawer.css';
 import './usage/usage.css';
 import './manager/manager.css';
 import { openHelp } from './keys/help';
-import { paneReading, screenReading } from './manager/pane-reading';
+import { paneReading } from './manager/pane-reading';
+import { allPanes, mainEntry, namedPanes } from './app/page-panes';
 import { openWhatsNew, whatsNewAtLaunch } from './app/whats-new-view';
 import { openUpdates, watchUpdates } from './app/update-view';
 import { preloadFont } from './app/font-preload';
@@ -30,7 +31,7 @@ import { isRemoteHost, showPicker as runPicker, typedHostFolder } from './remote
 import { openWorktrees, type WorktreeDialog } from './ship/worktree-view';
 import { TITLE_BAR_HEIGHT } from '../shared/app/theme';
 import {
-  EDITOR_INDEX, MAIN_INDEX, paneFromId, paneLabel, paneName, startsEditor, terminalId,
+  EDITOR_INDEX, MAIN_INDEX, paneFromId, paneName, startsEditor, terminalId,
 } from '../shared/panes/terminals';
 import { terminalStatus, type StatusPage } from './app/status';
 import type { LoadedSettings, WorktreeList, Project, Session, WorktreeEntry } from '../shared/app/bridge';
@@ -40,15 +41,16 @@ import type { MemorySnapshot } from '../shared/processes/scope-memory';
 import { bindingName, defaultSettings, type Settings } from '../shared/settings/settings';
 import { openSettings } from './settings/settings-view';
 import { publishAppearance } from './app/appearance';
+import { nextZoom } from '../shared/app/zoom';
 import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay } from './app/overlay';
-import { anyWaiting, questionBell, waitingNames } from '../shared/panes/waiting';
+import { anyWaiting, waitingNames } from '../shared/panes/waiting';
 import {
   isProjectPage, landingPosition, managerRows, projectPosition, type ManagerPane, type ManagerRow,
 } from '../shared/manager/manager';
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
 import { paneSends } from './panes/pane-sends';
-import { paneLastLine, paneScrollback, paneTail, type Pane } from './panes/pane';
+import { paneLastLine, paneScrollback, paneTail } from './panes/pane';
 import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
@@ -207,35 +209,6 @@ function statusPage(page: Page): StatusPage {
   };
 }
 
-// The terminals and the editor, which rings its bell like any other pane.
-function allPanes(page: Page): Pane[] {
-  return page.editor === null ? page.panes : [...page.panes, page.editor];
-}
-
-// The same panes with what each is called right now. A pane's name moves — a program sets a title, you
-// type one — so it is worked out at the moment something asks rather than kept on the pane, and this is
-// the one place the asking happens: the manager's rows, the tab strip's waiting marks, the status bar's
-// list and the sentence that refuses to close a project all read it from here.
-//
-// No branch, which is the one thing the status bar adds for itself: it names a single pane and has the
-// room, where these are lists of six.
-function namedPanes(page: Page): (Pane & { name: string })[] {
-  return allPanes(page).map((pane) => ({ ...pane, name: paneLabel(pane.index, undefined, paneName(pane)) }));
-}
-
-// Main as the lists of panes read it. It is the Claude screen, not a pane, and rings by having a
-// question open, so a project whose main is asking is marked on the tab strip, named on the status
-// bar and listed on the manager like one whose pane rang. What it prints is the question's title, the
-// one line that says what it wants: its screen is not a terminal with a last line of its own.
-function mainEntry(page: Page): ManagerPane[] {
-  const chat = page.chat;
-  if (chat === null) return [];
-  return [{
-    index: MAIN_INDEX, name: paneLabel(MAIN_INDEX), bell: questionBell(chat.question() !== null), exited: false,
-    ...screenReading(chat),
-  }];
-}
-
 // Every open project as the manager lists it. Asked by its redraws and by the key that goes to the
 // next thing waiting, which works from any page.
 function currentManagerRows(): ManagerRow[] {
@@ -330,6 +303,8 @@ function applySettings(loaded: LoadedSettings): void {
 
 function applyAppearance(): void {
   publishAppearance(settings);
+  // Set at 1 too: Chromium keeps a zoom per origin, and a file that drops the line has to undo it.
+  bridge.setZoom(settings.zoom);
   restylePanes(settings);
   // The cell size changes with the font, so every pane has to be measured again or the grid keeps the
   // old one and the last row is cut off.
@@ -647,15 +622,19 @@ function showHelp(): void {
     .then(() => showPage(activeIndex));
 }
 
+// Taken at once and saved: the settings screen's way, and the zoom keys' (keys-decision-5). Null once
+// saved, else the refusal.
+async function keepSettings(next: Settings): Promise<string | null> {
+  settings = next;
+  applyAppearance();
+  const shell = await bridge.saveSettings(next);
+  if (typeof shell !== 'string') return shell.refused;
+  shellCommand = shell;
+  return null;
+}
+
 function showSettings(): void {
-  openSettings(() => settings, bridge.platform, async (next) => {
-    settings = next;
-    applyAppearance();
-    const shell = await bridge.saveSettings(next);
-    if (typeof shell !== 'string') return shell.refused;
-    shellCommand = shell;
-    return null;
-  }).then(() => {
+  openSettings(() => settings, bridge.platform, keepSettings).then(() => {
     showPage(activeIndex);
     // A rebinding changes what two lines of text say: the command screen's hint and the status bar's
     // picker key. Neither is redrawn by landing back on the page you never left, so ask for both here.
@@ -671,6 +650,10 @@ function apply(action: Action): void {
   if (action.kind === 'whats-new') return void openWhatsNew(bridge).then(() => showPage(activeIndex));
   if (action.kind === 'updates') return void openUpdates(bridge, (message) => showError('update', message)).then(() => showPage(activeIndex));
   if (action.kind === 'project-drawer') return drawer.toggle();
+  if (action.kind === 'window-zoom') {
+    const zoom = nextZoom(settings.zoom, action.direction);
+    return void keepSettings({ ...settings, zoom }).then((refused) => showNotice('zoom', refused ?? `Zoom ${Math.round(zoom * 100)}%`));
+  }
   if (action.kind === 'needs-you-next') return showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
   if (action.kind === 'worktrees') {
     worktreeDialog = openWorktrees(bridge, () => worktrees, jumpToWorktree);

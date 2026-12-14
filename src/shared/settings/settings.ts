@@ -6,6 +6,7 @@ import { parseProxy, type BrowserProxy } from '../browser/proxy';
 import { DEFAULT_JOB_SETTINGS, parseJobSettings, type JobSettings } from './job-settings';
 import { DEFAULT_AGENT_CAPS, parseAgentCaps, type AgentCaps } from './agent-caps';
 import { isEffort, storedModelOf, type WorkerChoice } from '../workers/worker-choice';
+import { isZoomFactor } from '../app/zoom';
 
 // Everything the settings file holds. `keys` always has an entry for every action after parsing, so
 // nothing downstream has to tell "unbound" apart from "not written down yet" — null is the first,
@@ -19,6 +20,9 @@ export type Settings = {
   // How much of the theme's background the window paints over the desktop: 1 paints all of it, 0.7
   // lets the desktop show through behind the text. Written in the file by hand only (docs/settings).
   opacity: number;
+  // The whole window's zoom factor, 1 for 100%: what the zoom keys step and the next launch opens at
+  // (keys-decision-5). Between ZOOM_STEPS' two ends (zoom.ts).
+  zoom: number;
   keys: Record<string, string | null>;
   // Where the manager's date card reads today's weather for. A name, looked up by Open-Meteo's
   // geocoder whenever it changes, so it is never blank.
@@ -210,6 +214,7 @@ export function defaultSettings(isMac: boolean): Settings {
     font: { ...DEFAULT_FONT },
     theme: Object.fromEntries(THEME_COLORS.map((name) => [name, String(THEME[name as keyof typeof THEME])])),
     opacity: 1,
+    zoom: 1,
     keys: Object.fromEntries(ACTIONS.map((entry) => [entry.name, defaultBinding(entry, isMac)])),
     weatherPlace: DEFAULT_WEATHER_PLACE,
     host: { port: null, token: '', bind: DEFAULT_HOST_BIND },
@@ -315,6 +320,7 @@ export function parseSettings(stored: unknown, isMac: boolean): Settings {
       name, isHexColor(storedTheme[name]) ? storedTheme[name] : defaults.theme[name],
     ])),
     opacity: isWindowOpacity(raw.opacity) ? raw.opacity : defaults.opacity,
+    zoom: isZoomFactor(raw.zoom) ? raw.zoom : defaults.zoom,
     keys: Object.fromEntries(bindings.map(({ entry, binding }) => [entry.name, binding])),
     weatherPlace: typeof raw.weatherPlace === 'string' && raw.weatherPlace.trim() !== ''
       ? raw.weatherPlace.trim() : defaults.weatherPlace,

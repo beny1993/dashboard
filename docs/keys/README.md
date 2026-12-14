@@ -21,10 +21,24 @@ app itself has been doing, and the pane starts and jobs waiting. Two of the five
 mode keys land on a section rather than doing nothing there — the board key and
 the notes key. The browser key lands on the manager's own browser.
 
+### Window zoom
+
+Cmd+= (or Cmd+Plus, the same key with Shift), Cmd+- and Cmd+0 zoom the whole
+window in, out and back to 100%; Ctrl on Linux and Windows. They walk
+`ZOOM_STEPS` in `src/shared/app/zoom.ts`, 80% to 200%, and say the new level on
+the status bar. The level is the `zoom` line of the settings file, so the next
+launch opens at it (keys-decision-5). Below 100% the title row's padding grows
+to keep clear of macOS's traffic lights, which do not zoom, and a browser tab
+is placed at the zoomed size. Inside a dialog the keys do nothing, like every
+other global key. Alt+F, the pane zoom, is a different thing: one pane fills
+the page.
+
 ## Files
 
 Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
+- Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
+  `window-zoom-actions.ts` (its rows)
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
   `list-section-actions.ts` (the queues and feedback sections' rows), `modes.ts`
 - Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,
@@ -50,3 +64,5 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
   the pane.
 - Given the command screen with projects marked, when you press Ctrl+Enter, then the command runs in
   a free or new pane of each.
+- Given the window at 100%, when you press Cmd+= twice and restart, then the app opens at 125%;
+  Cmd+0 brings it back to 100%.

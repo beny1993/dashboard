@@ -57,3 +57,12 @@ modifier can still start here. It is printed from `src/shared/keys/actions.ts` a
 by the same `hears` the window's lookup asks, so a row added there is on the
 strip the day it exists — including a row that does nothing on that screen.
 The blurb stays yours: the strip says what a key does, never what a screen is.
+
+## keys-decision-5: Window zoom is kept in the settings file
+
+The zoom keys write the new level to `settings.json` as `zoom`, so the next
+launch opens at it. Chromium keeps a page's zoom only for the run, and a level
+you chose and lost at every restart is one you press for again each morning.
+The file is the one place the app keeps a choice, the settings watch already
+carries a hand edit back to the window, and `withoutShipped` leaves 100% out of
+it. A level outside 80% to 200% reads as 100%.

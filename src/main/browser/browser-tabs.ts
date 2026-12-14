@@ -62,6 +62,12 @@ export function shownTab(placedProject: string | null, browsers: ReadonlyMap<str
   return placedProject === null ? null : browsers.get(placedProject)?.active ?? null;
 }
 
+// The box the screen measured, in its CSS pixels, as the window's own: a view is placed in window
+// pixels, and the window's zoom (settings.zoom) makes one CSS pixel that many of them.
+export function zoomedBounds(bounds: BrowserBounds, zoom: number): BrowserBounds {
+  return { x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom };
+}
+
 // Where a tab's view is drawn, null for hidden. The tab on screen fills the box the screen measured.
 // A tab an agent holds is drawn too, at its own size, all of it off the window but its bottom-right
 // pixel in the window's top row: a hidden page is throttled and paints nothing, and one drawn runs as

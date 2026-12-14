@@ -79,7 +79,7 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'level, kind, project.',
   app: 'Hold Ctrl, Cmd or Alt alone and a panel names every key that modifier can still start here. '
     + 'Settings live in ~/.config/dashboard/settings.json, only what you changed, applied live. The worktree list asks before losing unsynced board edits. What\'s new '
-    + 'lists what an update brought. The updates key checks for a release. Bar messages fade; '
+    + 'lists what an update brought. Window zoom outlives a restart. Bar messages fade; '
     + 'Escape or a click clears one.',
 };
 

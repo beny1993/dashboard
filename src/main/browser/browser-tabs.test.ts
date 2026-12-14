@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_TABS, type BrowserBounds, type BrowserState } from '../../shared/browser/browser';
-import { activeTab, appLoad, keyboardOwner, keyboardTaken, mayAsk, namedTab, partitionOf, shownTab, steppedTab, viewBounds, wholeNumber, withoutTab, withTab, withTabChange } from './browser-tabs';
+import { activeTab, appLoad, keyboardOwner, keyboardTaken, mayAsk, namedTab, partitionOf, shownTab, steppedTab, viewBounds, wholeNumber, withoutTab, withTab, withTabChange, zoomedBounds } from './browser-tabs';
 
 const tab = (id: number) => ({ id, url: 'about:blank', title: '', holder: 'user' });
 const three: BrowserState = { tabs: [tab(1), tab(2), tab(3)], active: 2 };
@@ -173,5 +173,11 @@ describe('a load the app started', () => {
     expect(appLoad({ ...start, initiator: {} })).toBe(false);
     expect(appLoad({ ...start, isMainFrame: false })).toBe(false);
     expect(appLoad({ ...start, isSameDocument: true })).toBe(false);
+  });
+});
+
+describe('zoomedBounds', () => {
+  it('turns the screen\'s CSS pixels into window pixels at the window\'s zoom', () => {
+    expect(zoomedBounds({ x: 10, y: 20, width: 300, height: 200 }, 1.5)).toEqual({ x: 15, y: 30, width: 450, height: 300 });
   });
 });

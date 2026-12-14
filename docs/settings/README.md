@@ -157,6 +157,10 @@ no shadow, and on some platforms a resizable one can stop being transparent. The
 title and status bars, dialogs, the ink page and a zoomed pane stay opaque, and
 so does the project's browser, a native view the page cannot paint through.
 
+The window's zoom (`zoom`, default 1) is what the zoom keys step, from 0.8 to 2
+(docs/keys, keys-decision-5); a hand-written level in that range holds, anything
+else reads as 1.
+
 The Host rows make this Dashboard reachable from another: a port, read at the
 next launch, and the token the other machine pastes once. The port opens on
 127.0.0.1 only, so the other machine reaches it through an SSH tunnel (ssh -L
