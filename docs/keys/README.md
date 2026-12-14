@@ -23,15 +23,22 @@ the notes key. The browser key lands on the manager's own browser.
 
 ### Window zoom
 
-Cmd+= (or Cmd+Plus, the same key with Shift), Cmd+- and Cmd+0 zoom the whole
-window in, out and back to 100%; Ctrl on Linux and Windows. They walk
-`ZOOM_STEPS` in `src/shared/app/zoom.ts`, 80% to 200%, and say the new level on
-the status bar. The level is the `zoom` line of the settings file, so the next
-launch opens at it (keys-decision-5). Below 100% the title row's padding grows
-to keep clear of macOS's traffic lights, which do not zoom, and a browser tab
-is placed at the zoomed size. Inside a dialog the keys do nothing, like every
-other global key. Alt+F, the pane zoom, is a different thing: one pane fills
-the page.
+Cmd+= (Cmd+Plus too: the zoom-in row takes Shift, `shiftToo`), Cmd+- and Cmd+0
+zoom the whole window in, out and back to 100%; Ctrl on Linux and Windows. They
+walk `ZOOM_STEPS` in `src/shared/app/zoom.ts`, 80% to 200%, and say the new
+level on the status bar. The level is the `zoom` line of the settings file, and
+the window opens at it (keys-decision-5). Below 100% the title row's padding
+grows to keep clear of macOS's traffic lights, which do not zoom; they sit
+centred in the row only at 100%, higher in it above. A browser tab is placed at
+the zoomed size, and a zoom key pressed in a web page zooms the app, then gives
+the keyboard back to the page (docs/browser). Inside a dialog the keys do
+nothing, like every other global key. Alt+F, the pane zoom, is a different
+thing: one pane fills the page.
+
+A binding names the physical key, not the character printed on it, so the zoom
+keys sit where `=`, `-` and `0` are on a US keyboard. On a German layout the
+key printed `+` is `]`'s, which is the next-project key; on French AZERTY `-` is
+`6`'s. Rebind them on the settings screen.
 
 ## Files
 

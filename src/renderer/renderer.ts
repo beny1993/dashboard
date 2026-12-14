@@ -652,7 +652,13 @@ function apply(action: Action): void {
   if (action.kind === 'project-drawer') return drawer.toggle();
   if (action.kind === 'window-zoom') {
     const zoom = nextZoom(settings.zoom, action.direction);
-    return void keepSettings({ ...settings, zoom }).then((refused) => showNotice('zoom', refused ?? `Zoom ${Math.round(zoom * 100)}%`));
+    const said = `Zoom ${Math.round(zoom * 100)}%`;
+    // At an end, or a key held down: nothing to write or refit.
+    if (zoom === settings.zoom) return showNotice('zoom', said);
+    return void keepSettings({ ...settings, zoom }).then(
+      (refused) => (refused === null ? showNotice('zoom', said) : showError('zoom', refused)),
+      (error: unknown) => showError('zoom', `Could not save the zoom: ${failureText(error)}`),
+    );
   }
   if (action.kind === 'needs-you-next') return showNotice('manager', pages[0].manager?.goToNextNeed(currentManagerRows()) ?? '');
   if (action.kind === 'worktrees') {
@@ -734,19 +740,21 @@ window.addEventListener('keydown', (event) => {
   if (event.target instanceof Element && event.target.closest(OVERLAY_SELECTOR)) return;
   const walkedToButton = event.target instanceof HTMLButtonElement && event.target.matches(':focus-visible');
   if (pressesWalkedToButton(event, walkedToButton)) return;
-  if (!pressKey(event)) return;
+  if (pressKey(event) === null) return;
   event.preventDefault();
   event.stopPropagation();
 }, true);
 
 // What a key does on the screen in front, whether the window had it or a web page did (browser-keys.ts).
-function pressKey(input: KeyInput): boolean {
+function pressKey(input: KeyInput): Action | null {
   const page = pages[activeIndex];
   const action = mapShortcut(input, settings.keys, page.mode, !isProjectPage(page), chatFocused(page), page.inkShowing);
   if (action) apply(action);
-  return action !== null;
+  return action;
 }
-bridge.onBrowserKey(pressKey);
+// Main gave the window the keyboard to send the key here. A zoom changes no screen, so it goes back to
+// the web page it was pressed in, as a browser command's does (browser-view.ts).
+bridge.onBrowserKey((input) => { if (pressKey(input)?.kind === 'window-zoom') pages[activeIndex].browser?.focus(); });
 
 // Both halves of a drop have to be cancelled here, and cancelling them at the window covers every pane
 // too, since the events bubble. Without it a file dropped on the page navigates the window to it,

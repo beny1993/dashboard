@@ -113,7 +113,10 @@ page is a native view drawn over every bit of the window's HTML, so a dialog
 would otherwise open under it, unseen, holding the keyboard (browser-rule-1).
 The screen measures the page's box in CSS pixels and main places the view in
 window pixels, multiplied by the window's zoom (`zoomedBounds`, docs/keys), so
-the page still fills its box at any zoom.
+the page still fills its box at any zoom. The window's zoom keys are global, so
+a web page never gets Ctrl or Cmd with `=`, `-` or `0`: the page's own zoom, and
+a map's or a canvas's zoom keys, are not available in this browser. The app
+zooms, and the keyboard goes back to the page.
 
 ## The browser command
 

@@ -16,10 +16,14 @@ export function isZoomFactor(value: unknown): value is number {
   return typeof value === 'number' && value >= LEAST && value <= MOST;
 }
 
+// How far a factor may sit off a step and still count as on it: a stored 1.1 read back as
+// 1.1000000001 is at 110%, and the next step in is 125%, not 110% again.
+const ON_STEP = 0.001;
+
 // The next step past the current factor, or the end it is already at. A factor between two steps goes
 // to the next one in the direction asked, never back to the one it was nearest.
 export function nextZoom(current: number, direction: ZoomDirection): number {
   if (direction === 'reset') return 1;
-  if (direction === 'in') return ZOOM_STEPS.find((step) => step > current + 0.001) ?? MOST;
-  return [...ZOOM_STEPS].reverse().find((step) => step < current - 0.001) ?? LEAST;
+  if (direction === 'in') return ZOOM_STEPS.find((step) => step > current + ON_STEP) ?? MOST;
+  return ZOOM_STEPS.findLast((step) => step < current - ON_STEP) ?? LEAST;
 }

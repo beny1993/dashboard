@@ -13,6 +13,9 @@ export type AppWindowOptions = {
   // A window below opacity 1 is made transparent, and the renderer's root paints the theme's background
   // see-through on it (docs/settings). Electron takes this only as it makes the window: the next launch.
   seeThrough: boolean;
+  // The window's zoom (settings.zoom), set as the page is made so a launch at 150% never draws at 100%
+  // first. The renderer sets it again from then on (applyAppearance).
+  zoom: number;
   // What has to happen after Quit is chosen and before the shells die.
   beforeQuit(): Promise<void>;
   // Cancel was chosen: whatever was waiting on this quit (an update's restart) is off.
@@ -90,6 +93,7 @@ export function openAppWindow(options: AppWindowOptions): BrowserWindow {
       // for a PDF the conversation names. A link in that PDF is the one remote page the window could
       // be asked to show, and the navigation handlers below send it to the browser instead.
       plugins: true,
+      zoomFactor: options.zoom,
     },
   });
   // True while the quit question is on screen. Every close is stopped, so without it holding Cmd+Q

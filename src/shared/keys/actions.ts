@@ -163,6 +163,9 @@ export type ActionEntry = {
   // runs have these: nine rows saying "Jump to tab 4" is not a help dialog, it is a list.
   family?: string;
   familyDescription?: string;
+  // Heard with Shift held as well, when no row has that keystroke: Cmd+= is also Cmd+Plus, the same
+  // key with Shift on a US keyboard. Only for a row whose Shift spelling means the same thing.
+  shiftToo?: true;
 };
 
 const DIRECTIONS: Direction[] = ['left', 'down', 'up', 'right'];

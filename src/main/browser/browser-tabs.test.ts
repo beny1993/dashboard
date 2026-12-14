@@ -180,4 +180,8 @@ describe('zoomedBounds', () => {
   it('turns the screen\'s CSS pixels into window pixels at the window\'s zoom', () => {
     expect(zoomedBounds({ x: 10, y: 20, width: 300, height: 200 }, 1.5)).toEqual({ x: 15, y: 30, width: 450, height: 300 });
   });
+
+  it('rounds to whole window pixels at a step like 110%', () => {
+    expect(zoomedBounds({ x: 110, y: 15, width: 305, height: 201 }, 1.1)).toEqual({ x: 121, y: 17, width: 336, height: 221 });
+  });
 });

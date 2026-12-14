@@ -63,9 +63,11 @@ export function shownTab(placedProject: string | null, browsers: ReadonlyMap<str
 }
 
 // The box the screen measured, in its CSS pixels, as the window's own: a view is placed in window
-// pixels, and the window's zoom (settings.zoom) makes one CSS pixel that many of them.
+// pixels, and the window's zoom (settings.zoom) makes one CSS pixel that many of them. Rounded here,
+// once: setBounds rounds each side on its own, and 110 * 1.1 is 121.00000000000001.
 export function zoomedBounds(bounds: BrowserBounds, zoom: number): BrowserBounds {
-  return { x: bounds.x * zoom, y: bounds.y * zoom, width: bounds.width * zoom, height: bounds.height * zoom };
+  const [x, y, width, height] = [bounds.x, bounds.y, bounds.width, bounds.height].map((side) => Math.round(side * zoom));
+  return { x, y, width, height };
 }
 
 // Where a tab's view is drawn, null for hidden. The tab on screen fills the box the screen measured.

@@ -7,17 +7,13 @@ export const WINDOW_ZOOM_ACTIONS: ActionEntry[] = [
   // elsewhere, as every browser has them. They cost a pane nothing: xterm sends no bytes for Cmd with
   // any key, nor for Ctrl with =, - or 0 (only Ctrl+Shift+- is a control character, ^_). The menu bar
   // holds no View menu, so Electron's own zoom accelerators never fire beside these.
-  // Two rows zoom in, because a binding matches Shift exactly: Cmd+= and Cmd+Plus, which is the same
-  // key with Shift held on a US keyboard.
+  // Zoom in takes Shift too (shiftToo), so Cmd+Plus, the same key with Shift on a US keyboard, zooms in.
+  // A binding names the physical key, not the printed character: on another layout these are the US
+  // key positions (docs/keys).
   {
     name: 'window-zoom-in', description: 'Zoom the whole window in',
     group: 'app', scope: 'global',
-    action: { kind: 'window-zoom', direction: 'in' }, mac: 'Cmd+=', other: 'Ctrl+=',
-  },
-  {
-    name: 'window-zoom-in-plus', description: 'Zoom the whole window in (the + of the same key)',
-    group: 'app', scope: 'global',
-    action: { kind: 'window-zoom', direction: 'in' }, mac: 'Cmd+Shift+=', other: 'Ctrl+Shift+=',
+    action: { kind: 'window-zoom', direction: 'in' }, mac: 'Cmd+=', other: 'Ctrl+=', shiftToo: true,
   },
   {
     name: 'window-zoom-out', description: 'Zoom the whole window out',
