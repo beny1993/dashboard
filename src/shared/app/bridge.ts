@@ -278,6 +278,8 @@ export type DashboardBridge = {
   saveSettings(settings: Settings): Promise<string | Refused>;
   // settings.json changed on disk (`dashboard budget --cap`, or by hand) and main took it as its copy.
   onSettingsChange(listener: (loaded: LoadedSettings) => void): void;
+  // The whole window's zoom factor (settings.zoom), set on this page's frame.
+  setZoom(factor: number): void;
   // A card that changed column, handed to main's card.move: the move and what entering the column
   // starts — a ship, a review loop, or nothing.
   moveCard(request: CardMoveRequest): Promise<CardMoveAnswer>;

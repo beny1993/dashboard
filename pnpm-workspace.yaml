@@ -7,7 +7,8 @@ overrides:
   undici@7: ^7.30.1
   minimatch@10: ^11.0.3
 
-# node-pty loaded from app.asar.unpacked finds its spawn-helper there (docs/panes/README.md).
+# node-pty loaded from app.asar.unpacked finds its spawn-helper there, and the prebuilt mac
+# spawn-helpers get the exec bit the 1.1.0 tarball leaves off (docs/panes/README.md).
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
 

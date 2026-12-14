@@ -11,7 +11,7 @@ overrides:
 
 patchedDependencies:
   node-pty@1.1.0:
-    hash: bf364972ee9fe3059bfabd186a897302d713b7e7a38aff190626b7162c45e799
+    hash: 076da1f645500717d40d144354af49bf6e68e9f3a0d3ff2e70ae4527ba50405f
     path: patches/node-pty@1.1.0.patch
 
 importers:
@@ -53,7 +53,7 @@ importers:
         version: 18.3.0
       node-pty:
         specifier: ^1.1.0
-        version: 1.1.0(patch_hash=bf364972ee9fe3059bfabd186a897302d713b7e7a38aff190626b7162c45e799)
+        version: 1.1.0(patch_hash=076da1f645500717d40d144354af49bf6e68e9f3a0d3ff2e70ae4527ba50405f)
       ws:
         specifier: ^8.23.0
         version: 8.23.0
@@ -3889,7 +3889,7 @@ snapshots:
       undici: 6.29.1
       which: 6.0.1
 
-  node-pty@1.1.0(patch_hash=bf364972ee9fe3059bfabd186a897302d713b7e7a38aff190626b7162c45e799):
+  node-pty@1.1.0(patch_hash=076da1f645500717d40d144354af49bf6e68e9f3a0d3ff2e70ae4527ba50405f):
     dependencies:
       node-addon-api: 7.1.1
 

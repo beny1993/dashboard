@@ -777,7 +777,7 @@ const sessions = listenForSessions(
 
 function createWindow(): void {
   mainWindow = openAppWindow({
-    background: windowBackground(settings), seeThrough: isSeeThrough(settings),
+    background: windowBackground(settings), seeThrough: isSeeThrough(settings), zoom: settings.zoom,
     // One last reading before the shells die, so a conversation started or cleared since the last sweep
     // is the one the next launch resumes. A reading that fails still quits, on the last sweep's. Then the
     // update Restart armed, if it was what asked to quit. First the browser stops writing its tabs, so the

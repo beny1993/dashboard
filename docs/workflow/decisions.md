@@ -71,7 +71,8 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   the only platform whose node-pty spawns through `spawn-helper`, node-pty 1.1.0 and 1.2.0-beta.19
   both add `.unpacked` after `app.asar` even in a path that already has it, so the pane host, which
   loads node-pty from `app.asar.unpacked`, found no `spawn-helper` and no shell started in the
-  installed mac app (panes README). Drop it once a node-pty release fixes this.
+  installed mac app (panes README). It also sets the exec bit on the prebuilt mac `spawn-helper`s,
+  which the 1.1.0 tarball ships as 0644. Drop it once a node-pty release fixes both.
 
 ## workflow-decision-4: Releases build on GitHub Actions, unsigned, with no new dependency
 

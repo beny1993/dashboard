@@ -10,6 +10,18 @@ const mac = defaultSettings(true).keys;
 const other = defaultSettings(false).keys;
 
 describe('mapShortcut', () => {
+  it('zooms in on Cmd+= and on Cmd+Plus, the same key with Shift, but only zoom in takes Shift', () => {
+    const zoomIn = { kind: 'window-zoom', direction: 'in' };
+    expect(mapShortcut(key({ code: 'Equal', metaKey: true }), mac)).toEqual(zoomIn);
+    expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), mac)).toEqual(zoomIn);
+    expect(mapShortcut(key({ code: 'Minus', metaKey: true, shiftKey: true }), mac)).toBeNull();
+  });
+
+  it('leaves a Shift keystroke to a row bound to it before the Shift-tolerant one', () => {
+    const keys = { ...mac, help: 'Cmd+Shift+=' };
+    expect(mapShortcut(key({ code: 'Equal', metaKey: true, shiftKey: true }), keys)).toEqual({ kind: 'help' });
+  });
+
   it('cycles projects, with the platform its own default decided', () => {
     expect(mapShortcut(key({ code: 'BracketRight', metaKey: true }), mac))
       .toEqual({ kind: 'project-next' });

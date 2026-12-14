@@ -5,7 +5,7 @@ import type { Settings } from '../../shared/settings/settings';
 import type { BrowserPorts } from '../actions/browser/browser-ports';
 import type { BrowserPagePorts } from './browser-page';
 import { isBrowsable } from './address';
-import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange } from './browser-tabs';
+import { appLoad, keyboardOwner, keyboardTaken, mayAsk, partitionOf, shownTab, viewBounds, withTabChange, zoomedBounds } from './browser-tabs';
 import { pageLog, requestFailure, type PageLog } from './page-log';
 import { setTimeout as delay } from 'node:timers/promises';
 import { loadFailure, pageLoaded, type LoadFailure } from './page-loaded';
@@ -334,7 +334,7 @@ export function browserViews(main: BrowserViewsMain, page: BrowserPageDoors) {
     },
     // The keyboard goes back to the window with the view, so it is never left in a page nobody sees.
     place(next) {
-      placed = next;
+      placed = next === null ? null : { ...next, bounds: zoomedBounds(next.bounds, main.window()?.webContents.getZoomFactor() ?? 1) };
       asked = null;
       apply();
       if (next === null) main.window()?.webContents.focus();

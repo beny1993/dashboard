@@ -37,3 +37,5 @@ One line per merged change: date and why.
   app, 150000 by default and 0 for never (chat-decision-18)
 - 2026-12-08 — a hand-written `"model": "none"` under `workers` reads as no model, as it does for
   `workers.everyModel`, where it was passed to every worker as `--model none`
+- 2026-12-14 — a `zoom` line, the whole window's zoom the zoom keys step, so the next launch
+  opens at the level you left (keys-decision-5)

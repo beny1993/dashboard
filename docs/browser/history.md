@@ -115,3 +115,5 @@ One line per merged change: date and why.
   calls with the query only in the server's instructions and the skill
 - 2026-12-09 — your own tabs come back after a restart, on the project's first show, since every
   release's restart left each project's browser empty and its pages to be found and opened again
+- 2026-12-14 — the page is placed at the window's zoom, since the new zoom keys left a native view
+  measured in CSS pixels at its 100% size (keys-decision-5)

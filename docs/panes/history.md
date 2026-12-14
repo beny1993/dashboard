@@ -49,3 +49,5 @@ One line per merged change: date and why.
 - 2026-12-14 — Plain shells start as login shells (`-l`) on a mac (panes-decision-2): a New Terminal
   pane ran zsh interactive but not login, on the Dock's PATH, so `.zprofile`'s `brew shellenv` never
   ran and lazygit was `command not found`
+- 2026-12-14 — Fresh worktrees' shells start: node-pty 1.1.0's tarball ships the prebuilt
+  spawn-helper without its exec bit, so the node-pty patch sets it
