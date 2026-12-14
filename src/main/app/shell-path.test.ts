@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loginShellValue, pathFromShell } from './shell-path';
+import { loginShellValue, pathFromShell, reportingFallback, type ShellPath } from './shell-path';
 import { posixCommandsSuite } from '../testing/windows-skips';
 
 describe('pathFromShell', () => {
@@ -24,5 +24,25 @@ posixCommandsSuite('loginShellValue', () => {
   });
   it('leaves an undefined entry out of the shell\'s environment', () => {
     expect(loginShellValue('DASHBOARD_PROBE', { ...process.env, DASHBOARD_PROBE: undefined })).toBeUndefined();
+  });
+});
+
+describe('pathFromShell entries', () => {
+  it('drops relative entries, so a project\'s own folder is never searched', () => {
+    expect(pathFromShell('./node_modules/.bin:/opt/homebrew/bin:bin:/usr/bin', '/usr/bin')).toBe('/opt/homebrew/bin:/usr/bin');
+  });
+});
+
+describe('reportingFallback', () => {
+  it('warns once per run of failed reads, and again after one that answered', async () => {
+    const answers: ShellPath[] = [
+      { ok: false, path: '/usr/bin', failure: 'timed out' }, { ok: false, path: '/usr/bin' },
+      { ok: true, path: '/opt/homebrew/bin' }, { ok: false, path: '/usr/bin', failure: 'gone' },
+    ];
+    const warned: string[] = [];
+    const read = reportingFallback(() => Promise.resolve(answers.shift() as ShellPath), (message) => warned.push(message));
+    expect([await read(), await read(), await read(), await read()]).toEqual(['/usr/bin', '/usr/bin', '/opt/homebrew/bin', '/usr/bin']);
+    expect(warned).toHaveLength(2);
+    expect(warned[0]).toContain('timed out');
   });
 });

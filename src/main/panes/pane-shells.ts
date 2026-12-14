@@ -85,7 +85,7 @@ export function paneShells(main: {
       removeSocket(socket);
       paneArguments = editorArguments(shellCommand, socket);
     } else if (paneArguments.length === 0) {
-      paneArguments = plainShellArguments(shellCommand);
+      paneArguments = plainShellArguments(shellCommand, process.platform);
     }
     const { slot, index } = paneFromId(id);
     const projectPath = main.projectPath(slot) ?? '';

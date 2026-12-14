@@ -23,6 +23,11 @@ describe('adoptedPane', () => {
       .toEqual({ command: { args: [], directory: '/project' }, card: undefined, worker: false });
   });
 
+  // runsAnAgent reads any argument as an agent: a kept login shell read as one held every pane busy.
+  it('keeps a plain login shell as a plain shell, not an agent', () => {
+    expect(adoptedPane(survivor(2, '/project', ['-l']), null, [], new Map(), same).command).toEqual({ args: [], directory: '/project' });
+  });
+
   it('names the pane on the card whose agent is still running in it', () => {
     const pane = adoptedPane(survivor(2, card.worktreePath, ['-c', 'claude']), null, [card], new Map([['card', 2]]), same);
     expect(pane).toMatchObject({ card });

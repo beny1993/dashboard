@@ -36,4 +36,11 @@ describe('readUntilAnswered', () => {
     expect(await read()).toEqual({ ok: true, output: '1' });
     expect(runs).toBe(1);
   });
+
+  it('shares a read under way between the callers that ask during it', async () => {
+    let runs = 0;
+    const read = readUntilAnswered(() => Promise.resolve({ ok: false, output: `${++runs}` }));
+    expect(await Promise.all([read(), read()])).toEqual([{ ok: false, output: '1' }, { ok: false, output: '1' }]);
+    expect(await read()).toEqual({ ok: false, output: '2' });
+  });
 });

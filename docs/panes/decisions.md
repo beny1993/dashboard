@@ -125,3 +125,19 @@ within ten seconds: silence names no keys, and an answer arriving after the
 wait is not acted on, so a slow host keeps its shells until the next launch.
 Each shell killed there has its scope stopped too, as `pane.reap` does. `hello`, `kill`,
 `panes` and `busy` keep their shape in every version so this always works.
+
+## panes-decision-2: A plain terminal pane is a login shell on a mac only
+
+A New Terminal pane on a mac starts its shell with `-l`, as Terminal.app does
+(`plainShellArguments` in `src/shared/panes/shell.ts`). Started from the Dock
+the app's PATH has no Homebrew, and zsh reads `.zprofile`, where `brew
+shellenv` lives, only as a login shell, so `lazygit` was `command not found`.
+
+Linux gets no `-l`, as its terminal emulators start a non-login shell: `bash
+-l` skips `.bashrc` unless the profile sources it, Debian's `/etc/profile`
+resets PATH, and every pane would rerun login-only files (an `eval
+$(ssh-agent)` per pane). PowerShell gets none anywhere. The pane's command
+still records `[]`, and a kept shell's `['-l']` is read back as `[]`
+(`isPlainShell`), since `runsAnAgent` reads any argument as an agent. The
+`-ilc` panes (editor, agents) are a separate case: they run a command, not
+the user's own prompt.

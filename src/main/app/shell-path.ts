@@ -1,12 +1,18 @@
 import { execFile, execFileSync } from 'node:child_process';
-import { readOnce } from './read-once';
+import { readUntilAnswered } from './read-once';
 
 // The PATH a pane's shell builds from its startup files, which the app itself never read when it was
 // started from a launcher: without it a hook running `node`, an MCP server started with `npx` or a
 // worktree's `pnpm install` works typed in a pane and not from the app. An interactive shell may print
-// a banner first, so the PATH is the last line; anything that goes wrong leaves the app's own.
+// a banner first, so the PATH is the last line; anything that goes wrong leaves the app's own. A
+// relative entry (`./node_modules/.bin`) is dropped: main runs git in a project's folder, and a repo
+// shipping its own `git` there would be run by the board sync with nothing typed.
 export function pathFromShell(output: string, fallback: string): string {
-  return lastLine(output) || fallback;
+  return absoluteEntries(lastLine(output)) || fallback;
+}
+
+function absoluteEntries(searchPath: string): string {
+  return searchPath.split(':').filter((entry) => entry.startsWith('/')).join(':');
 }
 
 function lastLine(output: string): string {
@@ -24,21 +30,40 @@ function printArguments(variable: string): string[] {
   return ['-ilc', `printf %s "$${variable}"`];
 }
 
-function loginShellPath(): Promise<string> {
+// The PATH a read found: ok when the shell answered, else the app's own and why the shell did not.
+export type ShellPath = { ok: boolean; path: string; failure?: string };
+
+// Windows has no shell to ask, and its own PATH is the answer, not a fallback.
+function loginShellPath(): Promise<ShellPath> {
   const fallback = process.env.PATH ?? '';
   const shell = loginShell();
-  if (shell === undefined) return Promise.resolve(fallback);
+  if (shell === undefined) return Promise.resolve({ ok: true, path: fallback });
   return new Promise((resolve) => {
     execFile(shell, printArguments('PATH'), { timeout: LOGIN_SHELL_TIMEOUT_MS, encoding: 'utf8' }, (error, output) => {
-      resolve(error ? fallback : pathFromShell(output, fallback));
+      resolve(error ? { ok: false, path: fallback, failure: `${shell}: ${error.message}` } : { ok: true, path: pathFromShell(output, fallback) });
     });
   });
 }
 
-// The login shell's PATH for the whole app, read the first time anything needs it rather than at launch
-// for a screen that may never be used: a Claude session and a worktree's install share one shell and
-// one fallback, so a tool one of them finds the other finds too.
-export const loginShellPathOnce = readOnce(loginShellPath);
+// The login shell's PATH for the whole app ($SHELL's, which may not be the shell settings.shellCommand
+// gives the panes: the app has no other login shell to ask before any pane is open). Kept once the
+// shell answers. A read that timed out or failed is not kept: the next caller asks again, or a slow
+// rc on a cold first launch would leave gh off the PATH until a restart. Every gh, glab and git call
+// from main, a Claude session and a worktree's install share it, so a tool one finds the others find.
+export const loginShellPathRead = readUntilAnswered(loginShellPath);
+export const loginShellPathOnce = async (): Promise<string> => (await loginShellPathRead()).path;
+
+// The same for main's programs (git.ts's runProgramsOn), saying when it fell back to the app's own:
+// once per run of failures, not for every gh call while the shell keeps failing.
+export function reportingFallback(read: () => Promise<ShellPath>, warn: (message: string) => void): () => Promise<string> {
+  let warned = false;
+  return async () => {
+    const answer = await read();
+    if (!answer.ok && !warned) warn(`the login shell's PATH was not read, programs run on the app's own: ${answer.failure ?? ''}`);
+    warned = !answer.ok;
+    return answer.path;
+  };
+}
 
 // One variable as the login shell sets it, waited for: for a value every spawn needs that is read once
 // at launch, before anything is spawned (ssh-agent.ts), by a shell started with `environment`. Nothing

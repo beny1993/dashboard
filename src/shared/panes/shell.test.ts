@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentArguments, agentResumeArguments, droppedPathsText, editorArguments, locateCommand, pickShell, plainShellArguments, quoteForShell, taskArguments, windowsPowerShellWraps } from './shell';
+import { agentArguments, agentResumeArguments, droppedPathsText, editorArguments, locateCommand, pickShell, plainShellArguments, isPlainShell, quoteForShell, taskArguments, windowsPowerShellWraps } from './shell';
 import { defaultSettings } from '../settings/settings';
 
 describe('pickShell', () => {
@@ -219,13 +219,25 @@ describe('windowsPowerShellWraps', () => {
 });
 
 describe('plainShellArguments', () => {
-  it('starts a POSIX shell as a login shell, so .zprofile puts Homebrew on its PATH', () => {
-    expect(plainShellArguments('/bin/zsh')).toEqual(['-l']);
-    expect(plainShellArguments('/usr/bin/bash')).toEqual(['-l']);
+  it('starts a mac\'s shell as a login shell, so .zprofile puts Homebrew on its PATH', () => {
+    expect(plainShellArguments('/bin/zsh', 'darwin')).toEqual(['-l']);
+    expect(plainShellArguments('/bin/bash', 'darwin')).toEqual(['-l']);
+  });
+
+  it('starts Linux\'s as its terminals do, not a login shell', () => {
+    expect(plainShellArguments('/usr/bin/bash', 'linux')).toEqual([]);
   });
 
   it('gives PowerShell nothing, having no -l', () => {
-    expect(plainShellArguments('powershell.exe')).toEqual([]);
-    expect(plainShellArguments('/usr/local/bin/pwsh')).toEqual([]);
+    expect(plainShellArguments('powershell.exe', 'win32')).toEqual([]);
+    expect(plainShellArguments('/usr/local/bin/pwsh', 'darwin')).toEqual([]);
+  });
+});
+
+describe('isPlainShell', () => {
+  it('reads none and a login shell\'s -l as a plain pane, and a command as not', () => {
+    expect(isPlainShell([])).toBe(true);
+    expect(isPlainShell(['-l'])).toBe(true);
+    expect(isPlainShell(['-ilc', 'exec claude'])).toBe(false);
   });
 });

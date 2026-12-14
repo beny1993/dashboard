@@ -23,6 +23,35 @@ export type GitOptions = { timeout?: number; environment?: Record<string, string
 // the push of a clean merge `pr wait` and `pr land` make (pushCleanMerge).
 export const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
+// The PATH every program here runs on, when the process's own will not do: the app, started from the
+// Dock, has no Homebrew on its PATH, so gh failed with `spawn gh ENOENT` and no pull request was
+// checked. main.ts hands in the reader of the login shell's PATH (shell-path.ts), and it is read at
+// once, so the shell has usually answered before the first git call waits on it. The `dashboard`
+// command never does: it runs in a pane, whose PATH already has gh, and a shell per call would cost it.
+// `pathNow` is the last PATH read, for the blocking calls below, which cannot wait for one.
+let readProgramPath: (() => Promise<string>) | undefined;
+let pathNow: string | undefined;
+export function runProgramsOn(read: (() => Promise<string>) | undefined): void {
+  readProgramPath = read;
+  pathNow = undefined;
+  void programPath();
+}
+
+async function programPath(): Promise<string | undefined> {
+  const read = readProgramPath;
+  if (read === undefined) return undefined;
+  const searchPath = await read();
+  if (readProgramPath === read) pathNow = searchPath;
+  return searchPath;
+}
+
+// A program's environment: the process's own when nothing is laid over it, else the PATH and then the
+// caller's own variables over it, the caller's last so a PATH of its own still wins.
+export function programEnvironment(base: NodeJS.ProcessEnv, searchPath: string | undefined, environment: Record<string, string> | undefined): NodeJS.ProcessEnv | undefined {
+  if (searchPath === undefined && environment === undefined) return undefined;
+  return { ...base, ...(searchPath === undefined ? {} : { PATH: searchPath }), ...environment };
+}
+
 export async function git(gitArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
   return runProgram('git', gitArguments, cwd, options);
 }
@@ -41,9 +70,11 @@ export function gitFailure(error: unknown, timeout: number): string {
 }
 
 // The same, blocking: for the few local calls whose caller must not be interleaved with another write
-// in this process (the board sync's fast-forward). Never for anything that touches the network.
+// in this process (the board sync's fast-forward). Never for anything that touches the network. On the
+// PATH the calls above last read, so one sync runs one git; the app's own before any was read.
 export function gitNow(gitArguments: string[], cwd: string): string {
-  return execFileSync('git', gitArguments, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
+  const env = programEnvironment(process.env, pathNow, undefined);
+  return execFileSync('git', gitArguments, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 }).trimEnd();
 }
 
 // The same, null when git fails: for a question whose "no" is git exiting non-zero.
@@ -55,29 +86,13 @@ export function gitNowOrNull(gitArguments: string[], cwd: string): string | null
   }
 }
 
-// The PATH every program here runs on, when the process's own will not do: the app, started from the
-// Dock, has no Homebrew on its PATH, so gh failed with `spawn gh ENOENT` and no pull request was
-// checked. main.ts hands in the login shell's PATH (shell-path.ts) once at launch. The `dashboard`
-// command never does: it runs in a pane, whose PATH already has gh, and a shell per call would cost it.
-let programPath: (() => Promise<string>) | undefined;
-export function runProgramsOn(path: () => Promise<string>): void {
-  programPath = path;
-}
-
-// A program's environment: the process's own when nothing is laid over it, else the PATH and then the
-// caller's own variables over it, the caller's last so a PATH of its own still wins.
-export function programEnvironment(base: NodeJS.ProcessEnv, path: string | undefined, environment: Record<string, string> | undefined): NodeJS.ProcessEnv | undefined {
-  if (path === undefined && environment === undefined) return undefined;
-  return { ...base, ...(path === undefined ? {} : { PATH: path }), ...environment };
-}
-
 // The same for another program: gh and glab asking about pull requests.
 export async function runProgram(program: string, programArguments: string[], cwd: string, options: GitOptions = {}): Promise<string> {
   const { stdout } = await runCommand(program, programArguments, {
     cwd,
     maxBuffer: 64 * 1024 * 1024,
     timeout: options.timeout,
-    env: programEnvironment(process.env, await programPath?.(), options.environment),
+    env: programEnvironment(process.env, await programPath(), options.environment),
   });
   return stdout.trimEnd();
 }

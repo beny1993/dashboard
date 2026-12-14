@@ -4,7 +4,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BOARD_FILE_PATH } from '../board/board-store';
 import { git as runGit, useGitTestEnvironment } from '../board/create-task-git-fixture';
 import { DASHBOARD_FOLDER_NAME } from './dashboard-folder';
-import { git, programEnvironment } from './git';
+import { chmodSync } from 'node:fs';
+import { afterEach } from 'vitest';
+import { git, programEnvironment, runProgram, runProgramsOn } from './git';
 import { blockingChanges } from '../ship/ship';
 import { temporaryFolder } from '../testing/temporary-folder';
 
@@ -57,5 +59,17 @@ describe('programEnvironment', () => {
     expect(programEnvironment(base, '/opt/homebrew/bin', { PATH: '/mine', DASHBOARD_PROJECT_PATH: '/p' }))
       .toEqual({ PATH: '/mine', HOME: '/home/me', DASHBOARD_PROJECT_PATH: '/p' });
     expect(programEnvironment(base, undefined, { X: '1' })).toEqual({ ...base, X: '1' });
+  });
+});
+
+describe('runProgramsOn', () => {
+  afterEach(() => runProgramsOn(undefined));
+
+  it.skipIf(process.platform === 'win32')('runs a program from the PATH it was handed, not the process\'s own', async () => {
+    const folder = temporaryFolder('dashboard-fake-gh-');
+    writeFileSync(join(folder, 'gh'), '#!/bin/sh\necho fake gh\n');
+    chmodSync(join(folder, 'gh'), 0o755);
+    runProgramsOn(async () => `${folder}:/usr/bin:/bin`);
+    expect(await runProgram('gh', ['--version'], folder)).toBe('fake gh');
   });
 });
