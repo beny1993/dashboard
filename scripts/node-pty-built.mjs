@@ -10,8 +10,8 @@
 // finds it already there and does nothing.
 //
 // The whole folder, because what sits beside pty.node differs by platform: spawn-helper on a mac,
-// conpty.node, conpty_console_list.node and conpty/ on Windows. The prebuilt spawn-helper arrives
-// without its exec bit, and posix_spawnp fails without it.
+// conpty.node, conpty_console_list.node and conpty/ on Windows. The copy keeps spawn-helper's exec
+// bit, which patches/node-pty@1.1.0.patch gives the prebuilt one.
 //
 // Only what build/Release lacks is copied, and nothing there is overwritten. On Windows node-pty's
 // install script has already put conpty/ there, and pnpm restores it from its store as hard links:
@@ -21,7 +21,7 @@
 //
 // Node rather than sh so the same hook runs on Windows, where pnpm runs scripts with cmd.exe.
 /* global process, console */
-import { chmodSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,5 +39,3 @@ console.log(`node-pty has no built binary in this checkout; taking the prebuilt 
 for (const entry of readdirSync(prebuilt)) {
   if (!existsSync(join(release, entry))) cpSync(join(prebuilt, entry), join(release, entry), { recursive: true });
 }
-const spawnHelper = join(release, 'spawn-helper');
-if (existsSync(spawnHelper)) chmodSync(spawnHelper, 0o755);

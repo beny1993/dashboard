@@ -46,3 +46,5 @@ One line per merged change: date and why.
 - 2026-12-14 — Plain shells start in the installed app: on macOS node-pty, loaded by the pane host
   from app.asar.unpacked, looked for spawn-helper under app.asar.unpacked.unpacked; a spawn the host
   cannot make logs its error
+- 2026-12-14 — Fresh worktrees' shells start: node-pty 1.1.0's tarball ships the prebuilt
+  spawn-helper without its exec bit, so the node-pty patch sets it
