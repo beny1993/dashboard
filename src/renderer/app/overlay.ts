@@ -3,6 +3,7 @@ import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
 import type { SearchRow } from '../../shared/app/fuzzy';
 import type { ClosedBy } from '../../shared/app/closed-by';
+export type { ClosedBy };
 
 // The class every sheet built here carries, so that one name means "a dialog owns the keyboard" and
 // nobody has to keep a list of the dialogs in step by hand. The box inside it carries the same name
@@ -140,8 +141,6 @@ let closeViewer: (() => void) | null = null;
 // image, which has nothing to select, closes on its own click. A viewer with a row of its own, the doc
 // viewer's Edit, passes `enter` and Enter does that instead. One with keys of its own beyond those,
 // the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. Returns the close.
-export type { ClosedBy };
-
 export function viewerOverlay(
   name: string, shown: HTMLElement,
   { closed, enter, keys }: { closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void } = {},
