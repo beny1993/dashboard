@@ -5,6 +5,7 @@ import {
 } from './claude-resume';
 import type { WorktreeEntry } from '../../shared/app/bridge';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
+import { evenLayout } from '../../shared/panes/pane-arrangement';
 
 const ID = 'ccaaf965-c864-48db-8044-30bf27d93087';
 const OTHER = '4a8480d2-4e1d-4dca-8cac-f7a8e29548a3';
@@ -34,8 +35,8 @@ describe('withClaude', () => {
   const layout = {
     activeIndex: 1,
     pages: [
-      { path: '/work/api', mode: 'terminals' as const, focused: 0, names: [] },
-      { path: '/work/web', mode: 'board' as const, focused: 2, names: ['dev'] },
+      { path: '/work/api', mode: 'terminals' as const, focused: 0, names: [], layout: evenLayout() },
+      { path: '/work/web', mode: 'board' as const, focused: 2, names: ['dev'], layout: evenLayout() },
     ],
   };
   const slots: Record<string, number> = { '/work/api': 0, '/work/web': 2 };
@@ -93,7 +94,7 @@ describe('withClaude', () => {
 });
 
 describe('sessionToWrite', () => {
-  const layout = { activeIndex: 0, pages: [{ path: '/work/api', mode: 'terminals' as const, focused: 0, names: [] }] };
+  const layout = { activeIndex: 0, pages: [{ path: '/work/api', mode: 'terminals' as const, focused: 0, names: [], layout: evenLayout() }] };
   const slotOf = (): number => 0;
   const held = new Map([['0:1', conversation(ID)]]);
 
