@@ -1,0 +1,11 @@
+{
+  "id": "17ecf56c-c289-4a9b-9f4e-3bd04cbe3b0b",
+  "title": "A worker pane is named for the task main gave it",
+  "notes": "Benyamin asked: every pane or tab that main starts should show a name for what it is working on, so he can tell at a glance which pane does what. Today they show 'terminal 2', 'terminal 3'.\n\n- A shipped card's pane is named for the card's title; a pane start --worktree/--in/plain pane start gets a short name from its prompt (or an optional --name on pane start / the pane_start tool).\n- Show the name wherever the pane is identified: its tab or fold bar, pane list/status, the which-key or switcher rows.\n- Keep it short (truncate); a name is a label only, never an instruction.\n- Card 060a588b (pane drag/resize, pane 0:2) is changing the pane layout at the same time: keep to the labels and merge origin/main after it lands.\n- Docs and help.ts in the same PR. Push to the fork remote and open the PR with gh pr create -R naeemba/dashboard.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-15T11:37:37.868Z",
+  "updatedAt": "2026-12-15T11:37:37.868Z",
+  "column": "Backlog",
+  "order": 5
+}
