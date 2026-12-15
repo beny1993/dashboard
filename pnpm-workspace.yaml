@@ -12,6 +12,10 @@ overrides:
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
 
+# A cached node-pty build, stored under the current patch, kept restoring spawn-helper at 0644
+# (workflow-decision-3).
+sideEffectsCache: false
+
 onlyBuiltDependencies:
   - electron-winstaller
   - fsevents

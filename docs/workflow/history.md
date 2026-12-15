@@ -198,3 +198,5 @@ One line per merged change: date and why.
   as `pane held`, and says to hand it the change with `pane send`, after a main told yes to a
   one-line change on a worker's pull request tried the edit itself and was told only to stay in its
   own worktree
+- 2026-12-15 — `sideEffectsCache: false` in `pnpm-workspace.yaml`, after pnpm restored a cached
+  node-pty build lacking the exec bit and the v2.75.0 release here failed `spawn-helper.test.ts`
