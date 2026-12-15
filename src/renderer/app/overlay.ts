@@ -139,19 +139,23 @@ let closeViewer: (() => void) | null = null;
 // image, which has nothing to select, closes on its own click. A viewer with a row of its own, the doc
 // viewer's Edit, passes `enter` and Enter does that instead. One with keys of its own beyond those,
 // the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. Returns the close.
+// How a viewer was closed: by a key, Escape or the caller's own close, or by a click beside it. A
+// viewer that goes back a level on Escape closes outright on the click (afterSheet in chat-agents.ts).
+export type ClosedBy = 'key' | 'beside';
+
 export function viewerOverlay(
   name: string, shown: HTMLElement,
-  { closed, enter, keys }: { closed?: () => void; enter?: () => void; keys?: (event: KeyboardEvent) => void } = {},
+  { closed, enter, keys }: { closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void } = {},
 ): () => void {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  function close(): void {
+  function close(by: ClosedBy = 'key'): void {
     closeViewer = null;
     remove();
     // Focus goes back first, so a `closed` that opens another sheet keeps the keyboard in it.
     previous?.focus();
-    closed?.();
+    closed?.(by);
   }
-  const { dialog, remove } = openOverlay(name, close);
+  const { dialog, remove } = openOverlay(name, () => close('beside'));
   dialog.append(shown);
   answerKeys(dialog, (key) => (key === 'Enter' && enter !== undefined ? enter() : close()));
   if (keys !== undefined) dialog.addEventListener('keydown', keys);

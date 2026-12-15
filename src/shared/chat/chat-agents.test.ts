@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentRows, followAfter, readTaskOutput, taskOpening, taskOutputRefusal, taskOutputShown, finishedAfter, KEPT_CONVERSATIONS, resultUsage, type FinishedTask } from './chat-agents';
+import { afterSheet, agentRows, followAfter, readTaskOutput, taskOpening, taskOutputRefusal, taskOutputShown, finishedAfter, KEPT_CONVERSATIONS, resultUsage, type FinishedTask } from './chat-agents';
 import { applyTaskMessage, type ChatTasks } from './chat-tasks';
 
 // Shaped as Claude Code 2.1.318 sent them for one Agent call.
@@ -83,6 +83,33 @@ describe('agentRows', () => {
     const { finished } = fold([started, progress, updated, notified]);
     expect(agentRows([], finished, 'zzz')).toEqual([]);
     expect(agentRows([], finished, 'hostname')).toHaveLength(1);
+  });
+
+  const bash = { type: 'system', subtype: 'task_started', task_id: 'b', tool_use_id: 'call-b', description: 'pnpm test', task_type: 'local_bash' };
+  const call = { description: 'Run the tests', command: 'pnpm test' };
+
+  it('names a shell command by its call, and once it ends says its exit code and last line', () => {
+    const running = fold([bash]).tasks.map((task) => ({ ...task, call }));
+    expect(agentRows(running, [], '')[0]).toMatchObject({ name: 'Run the tests', detail: 'running · shell command' });
+    const finished = finishedAfter([], running, [], {
+      type: 'system', subtype: 'task_notification', task_id: 'b', status: 'failed',
+      summary: 'Background command "Run the tests" failed with exit code 3', last_line: '2 tests failed',
+    });
+    expect(agentRows([], finished, '')[0]).toMatchObject({ name: 'Run the tests', detail: 'failed · exit 3 · shell command · 2 tests failed' });
+  });
+
+  it('reads the exit code of one that completed, and leaves out what the notification did not say', () => {
+    const finished = finishedAfter([], fold([bash]).tasks, [], {
+      type: 'system', subtype: 'task_notification', task_id: 'b', status: 'completed', summary: 'Background command "pnpm test" completed (exit code 0)',
+    });
+    expect(agentRows([], finished, '')[0].detail).toBe('completed · exit 0 · shell command');
+  });
+});
+
+describe('afterSheet', () => {
+  it('goes back to the list on Escape, and to the box on a click beside the sheet', () => {
+    expect(afterSheet('key')).toBe('list');
+    expect(afterSheet('beside')).toBe('box');
   });
 });
 

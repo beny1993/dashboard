@@ -124,6 +124,16 @@ describe('applyMessage', () => {
     expect(done.finished.map((task) => [task.id, task.status, task.tokens])).toEqual([['t', 'completed', 28_590]]);
   });
 
+  it('names a background shell command by its Bash call\'s description, keeping the command for its output', () => {
+    const command = 'cd /work; node pr land 635 > /tmp/land.log 2>&1';
+    const transcript = fold([
+      assistant([{ type: 'tool_use', id: 'b1', name: 'Bash', input: { command, description: 'Land pull request 635', run_in_background: true } }]),
+      { type: 'system', subtype: 'background_tasks_changed', tasks: [{ task_id: 'bg', task_type: 'local_bash', description: command, tool_use_id: 'b1' }] },
+      { type: 'system', subtype: 'task_started', task_id: 'bg', tool_use_id: 'b1', task_type: 'local_bash', description: command },
+    ]);
+    expect(transcript.tasks[0]).toMatchObject({ kind: 'shell command', description: command, call: { description: 'Land pull request 635', command } });
+  });
+
   it('keeps the count a progress message leaves out at the one the Agent call shows', () => {
     const progress = (usage: Record<string, number>) => ({ type: 'system', subtype: 'task_progress', task_id: 't', tool_use_id: 'a1', usage });
     const transcript = fold([

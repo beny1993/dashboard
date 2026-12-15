@@ -1,7 +1,7 @@
 import { followAfter, readTaskOutput, type FinishedTask, type OutputRead, type TaskOutputRead } from '../../shared/chat/chat-agents';
-import type { ChatTask } from '../../shared/chat/chat-tasks';
+import { taskName, type ChatTask } from '../../shared/chat/chat-tasks';
 import { failureText } from '../../shared/errors/failure';
-import { viewerOverlay } from '../app/overlay';
+import { viewerOverlay, type ClosedBy } from '../app/overlay';
 import { nearBottom } from './chat-scroll';
 
 // How often the open viewer asks again while its task runs.
@@ -12,15 +12,16 @@ export type OutputPorts = {
   running(): boolean;
   refused(reason: string): void;
   failed(message: string): void;
-  closed(): void;
+  closed(by: ClosedBy): void;
 };
 
 // A background shell command's or a Monitor's output over the screen, the end the session keeps, asked
 // again each second while the task runs so it follows the command with its last lines in view, and
-// once more after it ends. Escape closes it. What one read shows and whether to ask again are
+// once more after it ends, under the command it runs when its row is named for its call's description.
+// Escape closes it. What one read shows and whether to ask again are
 // readTaskOutput's and followAfter's; this keeps the sheet and the timer.
 export async function openTaskOutput(task: ChatTask | FinishedTask, ports: OutputPorts): Promise<void> {
-  const name = task.description || task.kind;
+  const name = taskName(task);
   const next = () => readTaskOutput(name, ports.read, ports.running);
 
   let first: OutputRead;
@@ -37,7 +38,10 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   title.textContent = `${name} · ${task.kind}`;
   const output = document.createElement('pre');
   output.className = 'chat-task-output';
-  sheet.append(title, output);
+  const command = document.createElement('pre');
+  command.className = 'chat-task-command';
+  command.textContent = `$ ${task.call?.command}`;
+  sheet.append(title, ...(task.call?.command ? [command] : []), output);
 
   // A quiet task reads the same each second; only a change is drawn, so the sheet is not laid out again.
   function draw(text: string): void {
@@ -51,10 +55,10 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   let timer: ReturnType<typeof setTimeout> | undefined;
   let open = true;
   viewerOverlay('chat-agent', sheet, {
-    closed: () => {
+    closed: (by) => {
       open = false;
       clearTimeout(timer);
-      ports.closed();
+      ports.closed(by);
     },
   });
   draw(first.shown.text);

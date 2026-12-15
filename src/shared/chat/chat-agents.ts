@@ -2,15 +2,17 @@ import { isRecord, stringOrEmpty as text } from '../app/is-record';
 import { ranked, type SearchRow } from '../app/fuzzy';
 import type { Refused } from '../app/bridge';
 import { printableLines } from '../manager/tasks';
-import { messageUsage, taskDetail, taskOrder, type AgentUsage, type ChatTask, type ChatTasks } from './chat-tasks';
+import { messageUsage, taskDetail, taskName, taskOrder, type AgentUsage, type ChatTask, type ChatTasks } from './chat-tasks';
 
 // The agents, workflows and background commands that ended this conversation, for the agents key's
 // list, and what each agent did, for the Agent call that started it. The strip (chat-tasks.ts) drops a
 // task when it ends; this keeps it, with the last count the session gave and how it ended.
 
 // `status` is the session's own word, completed, failed, killed or stopped; `ended` when the task
-// left the set of background tasks without one.
-export type FinishedTask = ChatTask & { status: string };
+// left the set of background tasks without one. A shell command's notification also gives its exit
+// code, in its summary, and the last line it printed, which main reads off its output file
+// (task-output-tail.ts); either is missing when the notification has not come or did not say.
+export type FinishedTask = ChatTask & { status: string; exitCode?: number; lastLine?: string };
 
 // How many agents' whole conversations the transcript keeps, the newest started: each holds its tools'
 // output, and a session that runs agents all day would hold every one of them for nobody.
@@ -41,11 +43,18 @@ export type TaskOpening =
 export function taskOpening(task: ChatTask | FinishedTask, agents: Record<string, unknown>): TaskOpening {
   if (task.workflow) return { kind: 'workflow' };
   if (task.output) return { kind: 'output', taskId: task.id };
-  const name = task.description || task.kind;
+  const name = taskName(task);
   if (!task.agent) return { kind: 'refused', reason: `${name} has nothing to show: only an agent, a workflow, a shell command or a Monitor opens.` };
   if (task.toolUseId === null) return { kind: 'refused', reason: `${name} has no conversation to show: the session did not name the call that started it.` };
   if (task.toolUseId in agents || !('status' in task)) return { kind: 'conversation', id: task.toolUseId };
   return { kind: 'refused', reason: `${name} has no conversation to show: only the last ${KEPT_CONVERSATIONS} agents' are kept, from when the screen opened.` };
+}
+
+// Where closing a sheet opened over the agents list or from the strip leads: Escape goes back a level,
+// to the list, and a click beside the sheet closes it and opens nothing, the keyboard back in the box,
+// as a click beside the context popup closes every level at once (chat-decision-14).
+export function afterSheet(closedBy: 'key' | 'beside'): 'list' | 'box' {
+  return closedBy === 'key' ? 'list' : 'box';
 }
 
 // What `chat-task:output` answers: the end of a shell or Monitor task's output, the last 8 KiB the
@@ -101,6 +110,12 @@ export function resultUsage(result: string): AgentUsage | null {
   return tokens > 0 ? { tools: read('tool_uses'), tokens, seconds: Math.round(read('duration_ms') / 1000) } : null;
 }
 
+// The exit code a shell command's summary ends with: `completed (exit code 0)` or `failed with exit code 3`.
+function exitCodeOf(summary: string): number | undefined {
+  const code = /exit code (\d+)/.exec(summary)?.[1];
+  return code === undefined ? undefined : Number(code);
+}
+
 function statusOf(message: Record<string, unknown>): string {
   const patch = isRecord(message.patch) ? message.patch : {};
   return text(message.status) || text(patch.status) || 'ended';
@@ -121,6 +136,7 @@ export function finishedAfter(finished: FinishedTask[], running: ChatTasks, afte
   const summary = summaryOf(message);
   const closing = (task: ChatTask): FinishedTask => ({
     ...task, ...(messageUsage(message, task) ?? {}), summary: summary || task.summary, status: statusOf(message),
+    ...(task.output && { exitCode: exitCodeOf(text(message.summary)), lastLine: text(message.last_line) || undefined }),
   });
   if (left.length > 0) return [...left.map(closing).reverse(), ...finished];
   if (message.subtype !== 'task_notification' || !finished.some((task) => task.id === message.task_id)) return finished;
@@ -132,9 +148,14 @@ export type AgentRow = SearchRow<ChatTask>;
 // The agents key's list: what is running, in the strip's order, then what finished, newest first,
 // narrowed by what is typed.
 export function agentRows(running: ChatTasks, finished: FinishedTask[], query: string): AgentRow[] {
+  // A finished shell command says its exit code and the last line it printed, in place of the
+  // session's summary, which only says its name and exit code again.
+  const ending = (task: ChatTask | FinishedTask): (string | undefined)[] => ('status' in task && task.output
+    ? [task.exitCode === undefined ? undefined : `exit ${task.exitCode}`, taskDetail(task), task.lastLine]
+    : [taskDetail(task), task.summary?.split('\n')[0]]);
   const row = (task: ChatTask, status: string): AgentRow => ({
-    name: task.description || task.kind,
-    detail: [status, taskDetail(task), task.summary?.split('\n')[0]].filter(Boolean).join(' · '),
+    name: taskName(task),
+    detail: [status, ...ending(task)].filter(Boolean).join(' · '),
     choice: task,
   });
   const rows = [...taskOrder(running).map(({ task }) => row(task, 'running')), ...finished.map((task) => row(task, task.status))];

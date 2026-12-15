@@ -3,7 +3,7 @@ import type { ChatContent, ChatPreferences } from '../app/bridge';
 import { localCommandOutput, shellExchange, typedCommand } from './chat-commands';
 import { notTypedMessage } from './chat-events';
 import { rateLimitNotice, retryNotice } from './chat-notices';
-import { applyTaskMessage, messageUsage, type AgentUsage, type ChatTasks } from './chat-tasks';
+import { applyTaskMessage, messageUsage, withCalls, type AgentUsage, type ChatTasks } from './chat-tasks';
 import { finishedAfter, keptConversations, resultUsage, type FinishedTask } from './chat-agents';
 import { hookFailure, runningHook } from './chat-hooks';
 import { isRecord, stringOrEmpty } from '../app/is-record';
@@ -325,15 +325,19 @@ function resultNotice(message: Record<string, unknown>, last: ChatEntry | undefi
 
 // The skill a Skill call loaded, read off the call the instructions answer, which is a recent one.
 function skillOf(entries: ChatEntry[], id: unknown): string | undefined {
-  const call = entries.findLast((entry) => entry.kind === 'tool' && entry.id === id);
-  return call?.kind === 'tool' && typeof call.input.skill === 'string' ? call.input.skill : undefined;
+  const skill = typeof id === 'string' ? callInput(entries, id)?.skill : undefined;
+  return typeof skill === 'string' ? skill : undefined;
 }
 
 // A system message about the running tasks, folded into them; the same transcript for any other, so
 // nothing redraws.
 // An agent's count reaches the Agent call that started it as it goes.
 function withTasks(transcript: Transcript, message: Record<string, unknown>): Transcript {
-  const tasks = applyTaskMessage(transcript.tasks, message);
+  // A task's call is looked for only when a message may list it for the first time, so one whose call
+  // is not on screen is not looked for again on every count that follows.
+  const applied = applyTaskMessage(transcript.tasks, message);
+  const listing = message.subtype === 'task_started' || message.subtype === 'background_tasks_changed';
+  const tasks = listing && applied !== transcript.tasks ? withCalls(applied, (id) => callInput(transcript.entries, id)) : applied;
   const finished = finishedAfter(transcript.finished, transcript.tasks, tasks, message);
   const call = text(message.tool_use_id);
   // A count the message leaves out stays the one the call shows.
@@ -374,6 +378,17 @@ function userMessage(transcript: Transcript, message: Record<string, unknown>): 
 }
 
 type ToolEntry = Extract<ChatEntry, { kind: 'tool' }>;
+
+// The input of the call with this id, the newest first, a subagent's calls included.
+function callInput(entries: ChatEntry[], id: string): Record<string, unknown> | undefined {
+  for (let at = entries.length - 1; at >= 0; at--) {
+    const entry = entries[at];
+    if (entry.kind !== 'tool') continue;
+    const input = entry.id === id ? entry.input : callInput(entry.steps ?? [], id);
+    if (input) return input;
+  }
+  return undefined;
+}
 
 // The entries with the call `id` changed, wherever it sits: a subagent's subagent is a call in its
 // starter's steps. The same entries when no call has the id or the change left it as it was.
