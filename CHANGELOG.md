@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.76.0 (2026-12-15)
+
+### What's new
+
+- A second pnpm install takes the exec bit off node-pty's prebuilt spawn-helper
+- Panes are resized, moved and reordered with the mouse
+- A worker pane is named for the task main gave it
+- A pane host from an older build is replaced on launch when it holds no shells
+- Project tabs in the title bar are reordered by dragging them
+
+### What's Changed
+* Set node-pty's spawn-helper exec bit after every install by @naeemba in https://github.com/naeemba/dashboard/pull/639
+* Panes are resized, moved and reordered with the mouse and by key by @beny1993 in https://github.com/naeemba/dashboard/pull/637
+* Name a worker pane for the task main gave it by @beny1993 in https://github.com/naeemba/dashboard/pull/638
+* Replace a pane host of an older build: quietly when empty, on asking when it holds shells by @beny1993 in https://github.com/naeemba/dashboard/pull/634
+* Reorder project tabs by dragging them along the title bar by @beny1993 in https://github.com/naeemba/dashboard/pull/641
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.75.1...v2.76.0
+
 ## v2.75.1 (2026-12-15)
 
 ### What's new
