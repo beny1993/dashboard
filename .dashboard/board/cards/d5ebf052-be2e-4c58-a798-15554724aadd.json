@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T11:58:00.593Z",
-  "updatedAt": "2026-12-15T12:04:27.336Z",
+  "updatedAt": "2026-12-15T12:34:55.025Z",
   "branch": "a-second-pnpm-install-takes-the-exec-bit-of",
   "pullRequest": 639,
   "comments": [
     {
       "at": "2026-12-15T12:04:27.302Z",
       "body": "Pull request #639 opened: Set node-pty's spawn-helper exec bit after every install https://github.com/naeemba/dashboard/pull/639"
+    },
+    {
+      "at": "2026-12-15T12:34:55.025Z",
+      "body": "Review loop converged, ready to merge. 1 round, 2 findings fixed: fabf7001 adds a check that resets spawn-helper to 0644, runs the postinstall and expects 0755, so CI catches a broken postinstall, and corrects the spawn-helper test comment; 2a6b5b14 says in workflow-decision docs when the postinstall can be dropped. Nothing open, no conflicts, CI green on the head commit."
     }
   ],
   "column": "Review",
