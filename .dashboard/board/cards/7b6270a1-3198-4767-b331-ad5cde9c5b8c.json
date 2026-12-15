@@ -5,13 +5,17 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T10:04:38.217Z",
-  "updatedAt": "2026-12-15T10:17:26.698Z",
+  "updatedAt": "2026-12-15T10:32:05.766Z",
   "branch": "chat-a-background-bash-row-reads-poorly-and",
   "pullRequest": 636,
   "comments": [
     {
       "at": "2026-12-15T10:17:26.665Z",
       "body": "Pull request #636 opened: Chat: name a background command by its call, and close its sheet on a click beside https://github.com/naeemba/dashboard/pull/636"
+    },
+    {
+      "at": "2026-12-15T10:32:05.766Z",
+      "body": "Review loop converged, ready to merge: 2 rounds, 6 findings fixed (b85aec11, a9054946), none rejected or open, CI green on a9054946."
     }
   ],
   "column": "Review",
