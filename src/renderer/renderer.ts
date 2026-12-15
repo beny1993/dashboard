@@ -46,7 +46,7 @@ import { nextZoom } from '../shared/app/zoom';
 import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay } from './app/overlay';
 import { anyWaiting, waitingNames } from '../shared/panes/waiting';
 import {
-  isProjectPage, landingPosition, managerRows, projectPosition, type ManagerPane, type ManagerRow,
+  isProjectPage, landingPosition, managerRows, movedPages, type ManagerPane, type ManagerRow,
 } from '../shared/manager/manager';
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
@@ -103,7 +103,7 @@ document.documentElement.classList.toggle('mac', isMac);
 const statusElement = document.getElementById('status') as HTMLElement;
 // The open projects are tabs along the title row; the foot bar holds a project's views on the left and
 // the focused pane on the right, so the two are never read as one list.
-const tabStrip = createTabStrip((index) => showPage(index));
+const tabStrip = createTabStrip((index) => showPage(index), (from, to) => moveProject(to, from));
 const modeSwitch = createModeSwitch((mode) => setMode(mode));
 const statusTerminal = document.createElement('span');
 statusTerminal.className = 'terminal';
@@ -246,7 +246,7 @@ function renderStatus(rowsOnly = false): void {
   // bell is marked again so you can see it from another page.
   tabStrip.render(pages.map((entry, index) => ({
     name: entry.project.name, active: index === activeIndex, waiting: anyWaiting([...mainEntry(entry), ...allPanes(entry)]),
-    manager: entry.manager !== null,
+    manager: !isProjectPage(entry),
   })));
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
@@ -522,14 +522,14 @@ const closeProject = createProjectCloser({
   showPage,
 });
 
-// Moves the project on screen to a position, the way you would drag a tab. Slots and shells are
-// untouched; only the order you cycle and jump through changes. Where it may land, and whether the page
-// you are on may move at all, are manager.ts's to answer.
-function moveProject(index: number): void {
-  if (index >= pages.length || !isProjectPage(pages[activeIndex])) return;
-  const target = projectPosition(index);
-  pages.splice(target, 0, ...pages.splice(activeIndex, 1));
-  activeIndex = target;
+// Moves a project to a position: the one on screen by its key, any tab by dragging it. Slots and shells
+// are untouched; only the order you cycle and jump through changes, and the page you are on stays the
+// one you are on. Where it may land, and whether the page may move at all, are manager.ts's to answer.
+function moveProject(index: number, from = activeIndex): void {
+  if (index >= pages.length || !isProjectPage(pages[from])) return;
+  const moved = movedPages(pages, from, index, activeIndex);
+  pages.splice(0, pages.length, ...moved.pages);
+  activeIndex = moved.activeIndex;
   renderStatus();
 }
 

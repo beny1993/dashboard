@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { showsAddPane, tabShape, type Tab } from './chrome-bars';
+import { showsAddPane, tabDrop, tabShape, type Tab } from './chrome-bars';
 
 const tab = (name: string, marks: Partial<Tab> = {}): Tab =>
   ({ name, active: false, waiting: false, manager: false, ...marks });
@@ -23,5 +23,32 @@ describe('showsAddPane', () => {
   it('hides on any other view, and on a page with no worker list', () => {
     expect(showsAddPane('board', true)).toBe(false);
     expect(showsAddPane('terminals', false)).toBe(false);
+  });
+});
+
+// Four tabs, the manager first, each 100px wide: their middles are at 50, 150, 250 and 350.
+const middles = [50, 150, 250, 350];
+
+describe('tabDrop', () => {
+  it('moves a tab right, landing in front of the tab whose left half the pointer is on', () => {
+    expect(tabDrop(middles, 320, 1)).toEqual({ gap: 3, target: 2 });
+  });
+
+  it('moves a tab to the end from the right half of the last tab', () => {
+    expect(tabDrop(middles, 380, 1)).toEqual({ gap: 4, target: 3 });
+  });
+
+  it('moves a tab left', () => {
+    expect(tabDrop(middles, 120, 3)).toEqual({ gap: 1, target: 1 });
+  });
+
+  it('never lands a tab in front of the manager', () => {
+    expect(tabDrop(middles, 10, 3)).toEqual({ gap: 1, target: 1 });
+  });
+
+  it('moves nothing when let go either side of where the tab already is', () => {
+    expect(tabDrop(middles, 160, 2)).toBeNull();
+    expect(tabDrop(middles, 260, 2)).toBeNull();
+    expect(tabDrop(middles, 10, 1)).toBeNull();
   });
 });

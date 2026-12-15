@@ -62,8 +62,8 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
   modes: 'A project is shown five ways and remembers the one you left it on. The five are named along '
     + 'the foot of its page, and a click on a name goes there. On the manager the board and notes '
     + 'keys land on its own board and notes sections, and the browser key on its own browser.',
-  projects: 'The first tab is the manager; every tab after it is a project, in your order. Worker '
-    + 'shells run in a pane host outside the app, so a quit or crash leaves them running. The close '
+  projects: 'The first tab is the manager; every tab after it is a project, dragged to reorder. '
+    + 'Worker shells run in a pane host outside the app, so a quit or crash leaves them running. The close '
     + 'key takes a project away, refused while a worker runs something. The drawer lists the '
     + 'project\'s docs, YAML and JSON foldable, and its conversations.',
   log: 'What the app did and what went wrong, newest first. Type to filter: every word must appear, '

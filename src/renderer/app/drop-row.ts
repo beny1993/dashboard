@@ -9,7 +9,10 @@
 //
 // It takes the midpoints rather than the cards, because the answer is arithmetic on numbers and
 // numbers are what a test can hand it. The view measures; this decides.
-export function dropRow(midpoints: readonly number[], pointerY: number): number {
-  const above = midpoints.findIndex((midpoint) => pointerY < midpoint);
+//
+// The title bar reads it too: `tabDrop` in chrome-bars.ts hands it the tabs' horizontal midpoints and
+// the pointer's x, so a change made for cards changes where a dragged tab lands.
+export function dropRow(midpoints: readonly number[], pointer: number): number {
+  const above = midpoints.findIndex((midpoint) => pointer < midpoint);
   return above === -1 ? midpoints.length : above;
 }

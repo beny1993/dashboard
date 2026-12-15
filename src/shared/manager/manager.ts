@@ -70,6 +70,17 @@ export function projectPosition(index: number): number {
   return Math.max(index, FIRST_PROJECT_POSITION);
 }
 
+// The tab order after the tab at `from` is moved to position `index`, and where the page you were on
+// at `active` sits in it. The page in front stays in front: drag another tab across it and it is still
+// the one marked active, the one the close key closes.
+export function movedPages<Page>(
+  pages: readonly Page[], from: number, index: number, active: number,
+): { pages: Page[]; activeIndex: number } {
+  const moved = [...pages];
+  moved.splice(projectPosition(index), 0, ...moved.splice(from, 1));
+  return { pages: moved, activeIndex: moved.indexOf(pages[active]) };
+}
+
 // Where the window lands once everything saved is back. `saved` is -1 when the project the last run was
 // left on is gone; the first project takes it, and only a launch with no project at all — `firstProject`
 // of -1 too — lands on the manager.

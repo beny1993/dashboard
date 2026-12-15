@@ -40,7 +40,15 @@
   gap: 2px;
   min-width: 0;
   overflow: hidden;
+  /* Out of the window's drag region with its tabs, so a tab dragged over the gap between two still
+     reaches the strip. */
+  -webkit-app-region: no-drag;
 }
+
+/* Where a dragged tab would land: a line on the edge of the tab it would sit in front of, or behind
+   the last tab for the end of the strip. */
+.project.drop-before { box-shadow: -2px 0 0 var(--blue); }
+.project.drop-after { box-shadow: 2px 0 0 var(--blue); }
 
 /* A project's tab and a view's name in the switch below are one kind of button, sized apart. */
 .project,

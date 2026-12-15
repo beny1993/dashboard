@@ -1,6 +1,8 @@
 import { MODE_NAMES } from '../keys/help';
 import { iconButton, MODE_GLYPHS } from './icons';
 import { PROJECT_MODES, type ProjectMode } from '../../shared/keys/modes';
+import { projectPosition } from '../../shared/manager/manager';
+import { dropRow } from './drop-row';
 
 // The two bars around the pages: the open projects as tabs along the title row, and a project's views
 // as a switch along the foot. Like the manager's section strip they hold no state — which tab is open
@@ -16,21 +18,93 @@ export function tabShape(tabs: Tab[]): string {
   return JSON.stringify(tabs.map((tab) => [tab.name, tab.manager]));
 }
 
-export function createTabStrip(onPick: (index: number) => void): { element: HTMLElement; render(tabs: Tab[]): void } {
+// Where a tab dragged from `from` lands if let go with the pointer at `pointerX`, given the middle of
+// every tab along the strip as it is now. `gap` is the tab the drop line is drawn in front of (the
+// strip's length for its end), `target` the index the tab ends at once it has moved. The gap is
+// taken through projectPosition, so a drop in front of the manager draws its line, and lands, in
+// tab 2. Null when letting go would leave the tab where it is: no line, no move.
+export function tabDrop(midpoints: readonly number[], pointerX: number, from: number): { gap: number; target: number } | null {
+  const gap = projectPosition(dropRow(midpoints, pointerX));
+  const target = gap > from ? gap - 1 : gap;
+  return target === from ? null : { gap, target };
+}
+
+export function createTabStrip(
+  onPick: (index: number) => void,
+  onMove: (from: number, to: number) => void,
+): { element: HTMLElement; render(tabs: Tab[]): void } {
   const element = document.createElement('nav');
   element.className = 'projects';
   // renderStatus redraws on every keystroke, so the buttons are built again only when the tabs
   // themselves change, and every other redraw only moves the marks.
   let built = '';
   let buttons: HTMLButtonElement[] = [];
+  // The tab being dragged, or null while no drag started here (a file dragged in from outside).
+  let dragging: number | null = null;
+  let marked: HTMLButtonElement | null = null;
+  const clearLine = (): void => {
+    marked?.classList.remove('drop-before', 'drop-after');
+    marked = null;
+  };
+  const dropAt = (pointerX: number): ReturnType<typeof tabDrop> => {
+    if (dragging === null) return null;
+    const midpoints = buttons.map((button) => {
+      const box = button.getBoundingClientRect();
+      return box.left + box.width / 2;
+    });
+    return tabDrop(midpoints, pointerX, dragging);
+  };
+  element.addEventListener('dragover', (event) => {
+    if (dragging === null) return;
+    event.preventDefault();
+    const drop = dropAt(event.clientX);
+    clearLine();
+    if (!drop) return;
+    // The end of the strip has no tab after it to draw on, so the last tab carries the line instead.
+    const before = drop.gap < buttons.length;
+    marked = buttons[before ? drop.gap : buttons.length - 1];
+    marked.classList.add(before ? 'drop-before' : 'drop-after');
+  });
+  element.addEventListener('drop', (event) => {
+    event.preventDefault();
+    const drop = dropAt(event.clientX);
+    const from = dragging;
+    clearLine();
+    dragging = null;
+    if (drop && from !== null) onMove(from, drop.target);
+  });
+  // A drop off the strip never reaches it, so the line goes when the pointer does, or it promises a
+  // move that will not happen. relatedTarget still inside the strip means it only crossed a tab.
+  element.addEventListener('dragleave', (event) => {
+    if (!(event.relatedTarget instanceof Node) || !element.contains(event.relatedTarget)) clearLine();
+  });
   return {
     element,
     render(tabs) {
       const shape = tabShape(tabs);
       if (shape !== built) {
         built = shape;
-        buttons = tabs.map((tab, index) =>
-          iconButton('project', tab.manager ? MODE_GLYPHS.manager : 'folder', tab.name, () => onPick(index)));
+        // The dragged index may now name another project, and the marked button is gone: drop the drag.
+        clearLine();
+        dragging = null;
+        buttons = tabs.map((tab, index) => {
+          const button = iconButton('project', tab.manager ? MODE_GLYPHS.manager : 'folder', tab.name, () => onPick(index));
+          // The manager stays tab 1, so it is the one tab that does not drag. A drag is no click, so a
+          // tab let go of where it started switches nothing.
+          button.draggable = !tab.manager;
+          button.addEventListener('dragstart', (event) => {
+            dragging = index;
+            if (!event.dataTransfer) return;
+            // Chromium cancels a drag that carries nothing; a private type keeps the name out of text fields.
+            event.dataTransfer.setData('application/x-dashboard-tab', String(index));
+            event.dataTransfer.effectAllowed = 'move';
+          });
+          button.addEventListener('dragend', () => {
+            clearLine();
+            dragging = null;
+          });
+          return button;
+        });
         element.replaceChildren(...buttons);
       }
       tabs.forEach((tab, index) => {
