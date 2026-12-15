@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arrange, clampSplit, drawnWeights, evenLayout, keepOpen, keptOrder, moveTo, openBelow, parseLayout, resizeLayout, resizePair,
+  arrange, clampSplit, drawnWeights, edgeStuck, evenLayout, keepOpen, keptOrder, moveTo, openBelow, parseLayout, resizeLayout, resizePair,
   resizePartner, splitAt, stepOrder, weightOf, withWeights,
 } from './pane-arrangement';
 import type { PaneLayout } from './pane-arrangement';
@@ -133,8 +133,11 @@ describe('withWeights', () => {
 describe('resizeLayout', () => {
   const layout = evenLayout();
 
-  it('moves the split for main', () => {
-    expect(resizeLayout(layout, [1, 2], () => false, 0, 1)?.split).toBeCloseTo(0.55);
+  it('moves the split for main, kept off the edges', () => {
+    const wider = resizeLayout(layout, [1, 2], () => false, 0, 1)?.split ?? 0;
+    expect(wider).toBeGreaterThan(layout.split);
+    expect(resizeLayout(layout, [1, 2], () => false, 0, -1)?.split).toBeLessThan(layout.split);
+    expect(resizeLayout({ ...layout, split: 0.8 }, [1, 2], () => false, 0, 1)?.split).toBe(0.8);
   });
 
   it('clamps in drawn units beside a folded worker', () => {
@@ -159,6 +162,27 @@ describe('resizePair', () => {
     expect(resizePair(1, 1, 5)).toEqual([1.75, 0.25]);
     expect(resizePair(1, 1, -5)).toEqual([0.25, 1.75]);
   });
+
+  // A close can leave one under the quarter (keepOpen): a move the other way must not raise it there.
+  it('never moves a weight under the quarter the wrong way', () => {
+    expect(resizePair(1.875, 0.125, 0.25)).toEqual([1.875, 0.125]);
+    expect(resizePair(0.125, 1.875, -0.25)).toEqual([0.125, 1.875]);
+    expect(resizePair(0.125, 1.875, 0.25)).toEqual([0.375, 1.625]);
+  });
+
+  it('never collapses a pair that adds up to under two quarters', () => {
+    expect(resizePair(0.125, 0.125, 0.25)).toEqual([0.125, 0.125]);
+    expect(resizePair(0.125, 0.125, -0.25)).toEqual([0.125, 0.125]);
+  });
+});
+
+describe('edgeStuck', () => {
+  it('holds an edge with an open worker below, and no other', () => {
+    expect(edgeStuck([1, 2, 3], () => false, 1)).toBe(false);
+    expect(edgeStuck([1, 2, 3], (index) => index === 1, 1)).toBe(true);
+    expect(edgeStuck([1, 2, 3], (index) => index === 3, 2)).toBe(true);
+    expect(edgeStuck([1, 2, 3], () => false, 3)).toBe(true);
+  });
 });
 
 describe('parseLayout', () => {
@@ -167,15 +191,21 @@ describe('parseLayout', () => {
     expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
   });
 
-  it('keeps a weight a resize beside a folded worker stored under a quarter', () => {
-    const shrink = (layout: PaneLayout | undefined) => layout && resizeLayout(layout, [1, 2, 3], (index) => index === 3, 1, -1);
-    const layout = shrink(shrink(shrink({ ...evenLayout(), weights: [null, 0.5, 0.5, 2] })));
-    expect(layout?.weights[1]).toBe(0.125);
+  it('keeps a weight a close left under a quarter', () => {
+    const layout = keepOpen({ ...evenLayout(), weights: [null, 2.5, 0.25, 0.25] }, [1, 2]);
+    expect(layout.weights[2]).toBeLessThan(0.25);
     expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
   });
 
+  // A resize beside a folded worker holds the quarter stored too, so opening the fold cannot draw a sliver.
+  it('stores no weight under a quarter from a resize beside a folded worker', () => {
+    const shrink = (layout: PaneLayout | undefined) => layout && resizeLayout(layout, [1, 2, 3], (index) => index === 3, 1, -1);
+    const layout = shrink(shrink(shrink({ ...evenLayout(), weights: [null, 0.5, 0.5, 2] })));
+    expect(layout?.weights[1]).toBe(0.25);
+  });
+
   it('answers the even layout for nothing at all, or a file from before it was saved', () => {
-    expect(parseLayout(undefined)).toEqual(evenLayout());
+    expect(parseLayout(undefined)).toEqual({ split: 0.5, order: [], weights: [] });
     expect(parseLayout('wide')).toEqual(evenLayout());
   });
 

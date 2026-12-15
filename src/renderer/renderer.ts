@@ -22,6 +22,7 @@ import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } f
 import { createDrawer } from './drawer/drawer-view';
 import { matchesBinding, type KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
+import { escapeDrag } from './panes/pane-arrangement-view';
 import { failureText } from '../shared/errors/failure';
 import { createStatusError } from './errors/status-error';
 import { fileLinkOpener, showFileHints } from './nvim/file-hints';
@@ -739,6 +740,12 @@ window.addEventListener('keyup', whichKey.track, true);
 // Capture phase runs before xterm's own key handler, so the shell never sees these keys.
 window.addEventListener('keydown', (event) => {
   whichKey.track(event);
+  // A pane drag held now takes Escape ahead of every screen (pane-arrangement-view.ts).
+  if (escapeDrag(event)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
   // A dialog that is up owns the keyboard; overlay.ts says what counts as one. xterm's textarea is
   // inside none of them, so a pane keeps its shortcuts.
   if (event.target instanceof Element && event.target.closest(OVERLAY_SELECTOR)) return;

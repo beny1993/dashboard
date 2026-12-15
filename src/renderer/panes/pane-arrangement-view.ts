@@ -1,7 +1,8 @@
-import { createDropMarker } from '../board/drop-marker';
+import { createDropMarker } from '../app/drop-marker';
 import {
-  arrange, drawnScale, drawnWeights, keptOrder, moveTo, openBelow, resizeDrawn, resizeLayout, splitAt, stepOrder, weightOf, withWeights,
+  arrange, drawnScale, drawnWeights, edgeStuck, keptOrder, moveTo, openBelow, resizeLayout, splitAt, stepOrder,
 } from '../../shared/panes/pane-arrangement';
+import { cancelledEdgeDrag, edgeDragWeights, startEdgeDrag, type EdgeDrag } from './edge-drag';
 import type { Page } from '../app/page';
 import { icon } from '../app/icons';
 import { isModified } from '../keys/shortcuts';
@@ -19,12 +20,24 @@ function foldedOn(page: Page): (index: number) => boolean {
   return (index) => page.panes.find((each) => each.index === index)?.folded === true;
 }
 
+// The open workers' numbers, top to bottom as drawn.
+function openOrder(page: Page): number[] {
+  return page.panes.map((each) => each.index);
+}
+
+// A layout changed by a drag or a key, drawn, the terminals fitted to it, and saved.
+function commitLayout(page: Page, changed: () => void): void {
+  drawArrangement(page);
+  fitPanes(page.panes);
+  changed();
+}
+
 // The layout onto the page: main's share of the width, each worker's height and place, and page.panes
 // sorted to match, which is what the focus keys walk. A number the layout places that is not open now
 // keeps its place in the order, so a pane rebuilt as a Claude screen comes back where it was.
 export function drawArrangement(page: Page): void {
   page.views.terminals?.style.setProperty('--main-share', String(page.layout.split));
-  const drawn = arrange(page.panes.map((pane) => pane.index), page.layout.order);
+  const drawn = arrange(openOrder(page), page.layout.order);
   page.layout.order = keptOrder(page.layout.order, drawn);
   page.panes.sort((first, second) => drawn.indexOf(first.index) - drawn.indexOf(second.index));
   const folded = foldedOn(page);
@@ -32,13 +45,25 @@ export function drawArrangement(page: Page): void {
   page.panes.forEach((pane, at) => {
     pane.element.style.order = String(at);
     pane.element.style.setProperty('--weight', String(weights[at]));
-    // The last worker has no line under it. One with no open worker below has the line but nothing to
-    // trade with, and a folded bar has no height to give: their edges draw and take no hold.
+    // The last worker has no line under it.
     const edge = pane.element.querySelector<HTMLElement>('.pane-resize');
     if (!edge) return;
     edge.hidden = at === page.panes.length - 1;
-    edge.classList.toggle('stuck', pane.folded === true || openBelow(drawn, folded, pane.index) === undefined);
+    edge.classList.toggle('stuck', edgeStuck(drawn, folded, pane.index));
   });
+}
+
+// The drag held now, as the call that ends it. One at a time: a second finger on another handle is
+// refused.
+let held: ((commit: boolean) => void) | undefined;
+
+// Escape gives up a drag held now, and is then the drag's alone. Asked by the app's key handler before
+// anything else, since it runs ahead of any listener this file could add: otherwise the same Escape
+// would also reach the screen under the pointer, and a Claude screen there would stop its turn.
+export function escapeDrag(event: KeyboardEvent): boolean {
+  if (!held || event.code !== 'Escape' || isModified(event)) return false;
+  held(false);
+  return true;
 }
 
 // A gesture held by the pointer until it is let go, wherever the pointer goes meanwhile: captured, so
@@ -47,28 +72,25 @@ export function drawArrangement(page: Page): void {
 // on the window, so a handle main takes off the page mid-drag still ends it.
 function onDrag(handle: HTMLElement, start: (event: PointerEvent) => boolean, move: (event: PointerEvent) => void, end: (commit: boolean) => void): void {
   handle.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || !start(event)) return;
+    if (event.button !== 0 || held || !start(event)) return;
     event.preventDefault();
     event.stopPropagation();
-    handle.setPointerCapture(event.pointerId);
+    const { pointerId } = event;
+    handle.setPointerCapture(pointerId);
     const drag = new AbortController();
     const { signal } = drag;
     const finish = (commit: boolean) => {
       drag.abort();
+      held = undefined;
       end(commit);
     };
+    held = finish;
+    const ours = (pointer: PointerEvent) => pointer.pointerId === pointerId;
     handle.addEventListener('pointermove', move, { signal });
-    window.addEventListener('pointerup', () => finish(true), { signal });
-    window.addEventListener('pointercancel', () => finish(false), { signal });
+    window.addEventListener('pointerup', (pointer) => ours(pointer) && finish(true), { signal });
+    window.addEventListener('pointercancel', (pointer) => ours(pointer) && finish(false), { signal });
     window.addEventListener('blur', () => finish(false), { signal });
     handle.addEventListener('lostpointercapture', () => finish(false), { signal });
-    // Ahead of the pane under the pointer, which would otherwise take the Escape too.
-    window.addEventListener('keydown', (key) => {
-      if (key.code !== 'Escape' || isModified(key)) return;
-      key.preventDefault();
-      key.stopPropagation();
-      finish(false);
-    }, { signal, capture: true });
   });
   // The click that follows a press is the drag's, not the folded bar's that would open the pane.
   handle.addEventListener('click', (event) => event.stopPropagation());
@@ -89,9 +111,8 @@ export function addSplit(page: Page, view: HTMLElement, changed: () => void): vo
     drawArrangement(page);
   }, (commit) => {
     if (!commit) page.layout.split = startSplit;
-    drawArrangement(page);
-    fitPanes(page.panes);
-    if (commit) changed();
+    // Saved either way: a redraw mid-drag may have saved the half-dragged split.
+    commitLayout(page, changed);
   });
 }
 
@@ -125,62 +146,52 @@ export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, 
   }, (commit) => {
     marker.clear();
     if (!commit || pointerY === undefined) return;
-    page.layout.order = moveTo(page.panes.map((each) => each.index), pane.index, marker.rowUnder(drawnBoxes(), pointerY));
-    drawArrangement(page);
-    fitPanes(page.panes);
-    changed();
+    page.layout.order = moveTo(openOrder(page), pane.index, marker.rowUnder(drawnBoxes(), pointerY));
+    commitLayout(page, changed);
   });
 
   const edge = document.createElement('div');
   edge.className = 'pane-resize';
   pane.element.append(edge);
-  // The drag holds only while the open workers are the ones it took hold among: a close rescales every
-  // weight (keepOpen), so the pair's old ones would no longer fit, and the drag freezes until let go.
-  let drag: { startY: number; heightPerWeight: number; scale: number; grown: number; partner: number; below: number; order: number[] } | undefined;
-  const sameOpen = () => drag !== undefined && page.panes.length === drag.order.length && page.panes.every((each) => drag?.order.includes(each.index));
+  // edge-drag.ts decides what a move or an Escape writes, and when the drag no longer holds.
+  let drag: EdgeDrag | undefined;
   onDrag(edge, (event) => {
-    const order = page.panes.map((one) => one.index);
+    const order = openOrder(page);
     const below = page.panes.find((each) => each.index === openBelow(order, foldedOn(page), pane.index));
     if (!below) return false;
     select(pane);
-    const grown = weightOf(page.layout, pane.index);
-    const partner = weightOf(page.layout, below.index);
-    const scale = drawnScale(page.layout, order, foldedOn(page));
-    const height = pane.element.getBoundingClientRect().height + below.element.getBoundingClientRect().height;
-    drag = { startY: event.clientY, heightPerWeight: height / ((grown + partner) * scale), scale, grown, partner, below: below.index, order };
+    const pairHeight = pane.element.getBoundingClientRect().height + below.element.getBoundingClientRect().height;
+    drag = startEdgeDrag(page.layout, pane.index, below.index, event.clientY, pairHeight, drawnScale(page.layout, order, foldedOn(page)));
     return true;
   }, (event) => {
-    if (!drag || !sameOpen()) return;
-    const [grown, partner] = resizeDrawn(drag.grown, drag.partner, (event.clientY - drag.startY) / drag.heightPerWeight, drag.scale);
-    page.layout.weights = withWeights(page.layout.weights, [[pane.index, grown], [drag.below, partner]]);
+    if (!drag) return;
+    const weights = edgeDragWeights(drag, page.layout, event.clientY, drawnScale(page.layout, openOrder(page), foldedOn(page)));
+    if (!weights) return;
+    page.layout.weights = weights;
     drawArrangement(page);
   }, (commit) => {
-    if (!commit && drag && sameOpen()) page.layout.weights = withWeights(page.layout.weights, [[pane.index, drag.grown], [drag.below, drag.partner]]);
+    const restored = !commit && drag ? cancelledEdgeDrag(drag, page.layout) : undefined;
+    if (restored) page.layout.weights = restored;
     drag = undefined;
-    drawArrangement(page);
-    fitPanes(page.panes);
-    if (commit) changed();
+    // Saved either way: a redraw mid-drag may have saved the half-dragged weights.
+    commitLayout(page, changed);
   });
 }
 
 // The grow and shrink keys: main's column wider or narrower, or a worker taller or shorter against the
 // worker resizePartner names.
 export function resizeFocused(page: Page, step: 1 | -1, changed: () => void): void {
-  const next = resizeLayout(page.layout, page.panes.map((each) => each.index), foldedOn(page), page.focused, step);
+  const next = resizeLayout(page.layout, openOrder(page), foldedOn(page), page.focused, step);
   if (!next) return;
   page.layout = next;
-  drawArrangement(page);
-  fitPanes(page.panes);
-  changed();
+  commitLayout(page, changed);
 }
 
 // The move keys: the worker you are in one place up or down the list, kept in sight.
 export function reorderFocused(page: Page, step: 1 | -1, changed: () => void): void {
   const pane = page.panes.find((each) => each.index === page.focused);
   if (!pane) return;
-  page.layout.order = stepOrder(page.panes.map((each) => each.index), pane.index, step);
-  drawArrangement(page);
-  fitPanes(page.panes);
+  page.layout.order = stepOrder(openOrder(page), pane.index, step);
+  commitLayout(page, changed);
   pane.element.scrollIntoView({ block: 'nearest' });
-  changed();
 }

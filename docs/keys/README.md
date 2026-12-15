@@ -23,8 +23,9 @@ the notes key. The browser key lands on the manager's own browser.
 
 ### Window zoom
 
-Cmd+= (Cmd+Plus too: the zoom-in row takes Shift, `shiftToo`), Cmd+- and Cmd+0
-zoom the whole window in, out and back to 100%; Ctrl on Linux and Windows. They
+Cmd+= (Cmd+Plus too: the zoom-in row takes Shift, `shiftToo`, as does the
+pane grow key, Alt+=), Cmd+- and Cmd+0 zoom the whole window in, out and back
+to 100%; Ctrl on Linux and Windows. They
 walk `ZOOM_STEPS` in `src/shared/app/zoom.ts`, 80% to 200%, and say the new
 level on the status bar. The level is the `zoom` line of the settings file, and
 the window opens at it (keys-decision-5). Below 100% the title row's padding

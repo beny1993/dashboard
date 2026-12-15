@@ -107,10 +107,14 @@ body *:not(.xterm, .xterm *) {
    its column would hold that width, squeeze the main pane (min-width: 0) to a sliver, and the fit would
    then measure both at those sizes and keep them.
    Main's share is --main-share, half until the line between the two is dragged or the grow and shrink
-   keys move it (pane-arrangement-view.ts); the line is the 4px column between them. */
+   keys move it (pane-arrangement-view.ts); the line is the --pane-line column between them.
+   --pane-line is every line you drag, this one and the one under each worker; --pane-edge is what the
+   pointer can take hold of under a worker, the line and the room above it. */
 .view-terminals {
+  --pane-line: 4px;
+  --pane-edge: 8px;
   display: grid;
-  grid-template-columns: minmax(0, calc((100% - 4px) * var(--main-share, 0.5))) 4px minmax(0, 1fr);
+  grid-template-columns: minmax(0, calc((100% - var(--pane-line)) * var(--main-share, 0.5))) var(--pane-line) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -132,8 +136,8 @@ body *:not(.xterm, .xterm *) {
    them, and a fourth starts the scroll. It is not positioned, so a zoomed worker escapes it to cover
    the whole view. Each worker's height is its --weight of an even share, which the edge along its foot
    trades with the worker below; its place in the list is its flex order.
-   No gap between workers: the line between two is the upper one's edge, 4px like the line beside main,
-   so the line you see is the line you drag. A gap the edge sat above was a line that did nothing. */
+   No gap between workers: the line between two is the upper one's edge, as wide as the line beside
+   main, so the line you see is the line you drag. A gap the edge sat above was a line that did nothing. */
 .workers {
   grid-column: 3;
   display: flex;
@@ -142,27 +146,37 @@ body *:not(.xterm, .xterm *) {
   overflow-y: auto;
 }
 
+/* Content-box: the fit addon reads the box's computed height as the terminal's, so a border-box one
+   would be fitted a row too tall. The basis takes the padding off instead (.pane's 2px on top, the
+   foot below), so each worker's whole box is its weight of a third of the list. */
 .workers > .pane {
+  --pane-foot: 2px;
   position: relative;
-  box-sizing: border-box;
-  flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1));
+  padding-bottom: var(--pane-foot);
+  box-shadow: var(--mark-shadow, 0 0 transparent), var(--edge-shadow, 0 0 transparent);
+  flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1) - 2px - var(--pane-foot));
 }
 
-/* Room at the foot for the edge, so the terminal and the screen end above it. Zoom hides the edge. */
+/* The line under a worker is drawn on the worker, under its waiting or done mark, so the mark keeps all
+   four sides. Zoom hides the edge. */
 .view-terminals:not(.zoom) .workers > .pane:has(> .pane-resize:not([hidden])) {
-  padding-bottom: 8px;
+  --edge-shadow: inset 0 calc(-1 * var(--pane-line)) 0 var(--surface-sunken);
 }
 
-/* The 4px line at the bottom is the one drawn between workers; the 4px above it widens what the
-   pointer can take hold of. */
+/* Room at the foot for the edge, so the terminal and the screen end above it. A folded bar is one
+   fixed height wherever it sits. */
+.view-terminals:not(.zoom) .workers > .pane:not(.folded):has(> .pane-resize:not([hidden])) {
+  --pane-foot: var(--pane-edge);
+}
+
+/* What the pointer takes hold of: the worker's line and the room above it. */
 .pane-resize {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   z-index: 2;
-  height: 8px;
-  box-shadow: inset 0 -4px 0 var(--surface-sunken);
+  height: var(--pane-edge);
   cursor: row-resize;
 }
 
@@ -175,11 +189,11 @@ body *:not(.xterm, .xterm *) {
 /* Where a worker dragged by its grip lands: above the one with the line on top, or last. Inset, since
    the list clips anything drawn outside its first and last boxes. */
 .workers > .pane.drop-above {
-  box-shadow: inset 0 3px 0 var(--blue), var(--mark-shadow, 0 0 transparent);
+  box-shadow: inset 0 3px 0 var(--blue), var(--mark-shadow, 0 0 transparent), var(--edge-shadow, 0 0 transparent);
 }
 
 .workers > .pane.drop-below {
-  box-shadow: inset 0 -3px 0 var(--blue), var(--mark-shadow, 0 0 transparent);
+  box-shadow: inset 0 -3px 0 var(--blue), var(--mark-shadow, 0 0 transparent), var(--edge-shadow, 0 0 transparent);
 }
 
 .pane-grip {
@@ -189,7 +203,6 @@ body *:not(.xterm, .xterm *) {
 /* A worker folded to its name: one bar, its terminal hidden, and its room shared by the workers left
    open, which grow into it. A click on the bar opens it again. */
 .workers > .pane.folded {
-  box-sizing: content-box;
   flex: 0 0 26px;
   cursor: pointer;
 }

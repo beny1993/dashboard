@@ -1,6 +1,6 @@
 import { dropCard, selectionOf, type Board, type Card, type Change, type Selection } from '../../shared/board/board';
 import { realRow } from './board-filter';
-import { createDropMarker } from './drop-marker';
+import { createDropMarker } from '../app/drop-marker';
 
 // What the drag reads off the board it is on, and the moves it hands back. Getters rather than values:
 // the board, the rows the filter keeps and whether it is busy all change between one drag event and

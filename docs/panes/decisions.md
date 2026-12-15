@@ -159,3 +159,23 @@ A worker's height is a weight scaling both its flex basis and its grow, so its
 size is proportional to it whether the list has room to spare or scrolls. A
 resize moves weight between two workers and keeps their sum, so the rest of the
 list does not move and a fourth worker still starts the scroll.
+
+## panes-decision-7: The open workers' weights add up to their count, and the quarter holds drawn and stored
+
+A close rescales the open workers' weights to add up to how many there are
+(`keepOpen`), and a fold draws them that way (`drawnWeights`): a flex grow
+under 1 in all hands out only part of the free room, and two workers left at a
+quarter each could give each other nothing. The keys and the edge drag keep a
+pair's sum, so the sum holds between closes.
+
+The quarter of an even share is held in drawn units, so beside a folded worker
+neither of a pair draws under it, and in stored units, so neither draws under
+it once the fold opens. Only a close can leave a stored weight under it, and
+`parseLayout` keeps that one: the keys grow it back, and a resize never moves a
+weight across the quarter the wrong way (`resizePair` floors at the lower of the
+quarter and where it is). An edge drag holds only while the layout it took hold
+of is the page's (`edge-drag.ts`): a close, an open or a restore replaces it.
+
+The line between two workers is the upper one's edge, with no gap between
+them, drawn on the worker under its waiting or done mark. A folded bar, or a
+worker with no open one below, keeps its line but takes no hold (`edgeStuck`).
