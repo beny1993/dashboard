@@ -226,7 +226,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given a mac checkout that has installed once, when `pnpm install` runs again
   on top, then a pane's shell still starts. pnpm sets the helpers back to the
   tarball's 0644 on that install, and the root `postinstall`
-  (`scripts/node-pty-exec-bit.mjs`) sets them to 0755 again. pnpm's build cache
+  (`scripts/node-pty-exec-bit.mjs`) sets them to 0755 again, which
+  `spawn-helper.test.ts` checks by running it on a helper set to 0644. pnpm's build cache
   stays off, so the reset reaches no other checkout (workflow-decision-3).
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
