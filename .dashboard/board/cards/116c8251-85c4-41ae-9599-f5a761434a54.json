@@ -5,13 +5,17 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T09:34:44.717Z",
-  "updatedAt": "2026-12-15T09:50:25.312Z",
+  "updatedAt": "2026-12-15T10:00:07.685Z",
   "branch": "a-warm-pnpm-cache-restores-node-pty-without",
   "pullRequest": 635,
   "comments": [
     {
       "at": "2026-12-15T09:50:25.278Z",
       "body": "Pull request #635 opened: Turn off pnpm's side-effects cache so a stale node-pty build is not restored https://github.com/naeemba/dashboard/pull/635"
+    },
+    {
+      "at": "2026-12-15T10:00:07.685Z",
+      "body": "Review loop: 1 round, converged (floor-addressed), ready to merge. Fixed one low docs finding in 1d8f19d4: decisions.md, panes/README.md and workflow/history.md now name the observed cause (a cached build under the current patch hash that lacked the exec bit), not a pre-patch build. Nothing open. CI green on the head commit."
     }
   ],
   "column": "Review",
