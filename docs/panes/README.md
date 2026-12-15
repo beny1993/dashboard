@@ -222,7 +222,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   without the exec bit, and with no `build/Release` node-pty spawns through
   them: every spawn failed with `posix_spawnp failed`. The same patch sets the
   bit, and `spawn-helper.test.ts` checks both prebuilt helpers on every OS but
-  Windows.
+  Windows. pnpm's build cache is off, or a machine that built node-pty before
+  the patch restores the helpers without the bit (workflow-decision-3).
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
   and the spawn's own error.
