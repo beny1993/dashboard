@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-10T17:19:51.427Z",
-  "updatedAt": "2026-12-11T22:40:38.566Z",
+  "updatedAt": "2026-12-15T10:03:15.484Z",
   "branch": "research-v3-agent-runtimes-behind-one-inter",
   "pullRequest": 628,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-11T22:40:38.566Z",
       "body": "Review loop converged, ready to merge: 1 round, 4 findings fixed and 0 rejected (chat file count, Codex catches, effort example needs value-level capabilities, how partly sourced verbs are counted). CI passed on the head commit. Nothing left open."
+    },
+    {
+      "at": "2026-12-15T10:03:15.484Z",
+      "body": "PR #628 closed unmerged on request (2026-12-15): research parked, to be concluded later. Branch research-v3-agent-runtimes-behind-one-inter kept."
     }
   ],
   "column": "Review",
