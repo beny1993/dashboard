@@ -96,13 +96,12 @@ says what that agent has cost in tokens so far, read out of Claude Code's own
 logs on this machine — nothing is asked of any server.
 
 Each worker, and main, is drawn as its own framed box, the line between two
-workers the upper one's frame foot, its name set into the top line at the left (`╭ fix the login · terminal 3
-───╮`), the line stopping either side of it (panes-decision-5). A terminal gives
-up that row and the frame's sides and bottom, 3px each. The editor fills its
-window unframed, as before. The frame and name of the pane with the keyboard
-are in the focus colour, the others dimmed; a worker that is waiting on you or
-done colours its frame yellow or green. A folded worker is its frame's top line
-alone, its fold and close buttons in the line.
+workers the upper one's frame foot, its name set into the top line at the left
+(`╭ fix the login · terminal 3 ───╮`), the line stopping either side of it (panes-decision-5). A
+terminal gives up that row and the frame's sides and bottom, 3px each. The editor fills its window
+unframed, as before. The frame and name of the pane with the keyboard are in the focus colour, the
+others dimmed; a worker that is waiting on you or done colours its frame yellow or green. A folded
+worker is its frame's top line alone, its fold and close buttons in the line.
 
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
