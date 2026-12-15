@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T10:04:38.217Z",
-  "updatedAt": "2026-12-15T10:04:38.217Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-12-15T10:04:51.424Z",
+  "branch": "chat-a-background-bash-row-reads-poorly-and",
+  "column": "Doing",
+  "order": 1
 }
