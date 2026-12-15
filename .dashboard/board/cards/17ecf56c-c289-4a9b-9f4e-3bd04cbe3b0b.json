@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T11:37:37.868Z",
-  "updatedAt": "2026-12-15T11:37:37.868Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-12-15T11:37:48.604Z",
+  "branch": "a-worker-pane-is-named-for-the-task-main-ga",
+  "column": "Doing",
+  "order": 2
 }
