@@ -305,7 +305,8 @@ mouse — it is the only way in, there is no separate shortcut for it.
 Ctrl+O returns to the project you were on before this one, so two projects toggle back and forth.
 Ctrl+Shift+1..9 reorders the projects: the one on screen takes that position and the rest shift
 along. Dragging a tab with the mouse does the same: a line shows where it lands, and the manager
-stays first. Its shells keep running throughout; only the order you cycle and jump through changes.
+stays first. The project's shells keep running throughout; only the order you cycle and jump
+through changes.
 
 Ctrl+S and Ctrl+O are plain Ctrl on every platform, macOS included, so the shell never receives
 them: no XOFF, no emacs reverse search, no readline operate-and-get-next inside a pane.

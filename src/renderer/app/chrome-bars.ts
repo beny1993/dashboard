@@ -73,12 +73,20 @@ export function createTabStrip(
     dragging = null;
     if (drop && from !== null) onMove(from, drop.target);
   });
+  // A drop off the strip never reaches it, so the line goes when the pointer does, or it promises a
+  // move that will not happen. relatedTarget still inside the strip means it only crossed a tab.
+  element.addEventListener('dragleave', (event) => {
+    if (!(event.relatedTarget instanceof Node) || !element.contains(event.relatedTarget)) clearLine();
+  });
   return {
     element,
     render(tabs) {
       const shape = tabShape(tabs);
       if (shape !== built) {
         built = shape;
+        // The dragged index may now name another project, and the marked button is gone: drop the drag.
+        clearLine();
+        dragging = null;
         buttons = tabs.map((tab, index) => {
           const button = iconButton('project', tab.manager ? MODE_GLYPHS.manager : 'folder', tab.name, () => onPick(index));
           // The manager stays tab 1, so it is the one tab that does not drag. A drag is no click, so a
@@ -86,7 +94,10 @@ export function createTabStrip(
           button.draggable = !tab.manager;
           button.addEventListener('dragstart', (event) => {
             dragging = index;
-            if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+            if (!event.dataTransfer) return;
+            // Chromium cancels a drag that carries nothing; a private type keeps the name out of text fields.
+            event.dataTransfer.setData('application/x-dashboard-tab', String(index));
+            event.dataTransfer.effectAllowed = 'move';
           });
           button.addEventListener('dragend', () => {
             clearLine();
