@@ -70,6 +70,20 @@ export type Pane = {
   screen?: ChatView;
 };
 
+// A worker's keyboard: its Claude screen's box when it runs as one, its terminal otherwise.
+export function focusPane(pane: Pane | undefined): void {
+  if (pane?.screen) pane.screen.focus();
+  else pane?.terminal.focus();
+}
+
+// Measures these terminals again. xterm only tells a pty a new size when it is measured, so a pane that
+// changed shape keeps drawing at the old size until this runs.
+// A folded worker is left at its last size: measured in its 26px bar it would tell its shell, and
+// whatever full-screen program runs there, it has one row.
+export function fitPanes(panes: readonly Pane[]): void {
+  for (const pane of panes) if (!pane.folded) pane.fit.fit();
+}
+
 // What these read off, written structurally rather than as xterm's Terminal, so the walk in
 // paneLastLine can be tested without building a terminal. xterm's own Terminal satisfies both.
 export type PaneBuffer = {

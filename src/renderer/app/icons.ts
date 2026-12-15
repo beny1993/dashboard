@@ -4,7 +4,7 @@
 import {
   ArrowDownWideNarrow, ArrowLeft, ArrowRight, Ban, Bitcoin, Bot, Calendar, Check, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleDot, Cloud,
   CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Coins, Columns3, Copy, CornerLeftUp, createElement,
-  DollarSign, Droplet, Eye, FilePen, Folder, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, Inbox, Keyboard, LayoutDashboard,
+  DollarSign, Droplet, Eye, FilePen, Folder, FolderPlus, Funnel, GitBranch, GitPullRequest, Globe, GripVertical, Inbox, Keyboard, LayoutDashboard,
   Info, ListOrdered, MessageSquare, MessageSquareWarning, NotebookPen, OctagonX, TriangleAlert, PanelLeft, Plug, RefreshCw, Rocket, ScrollText, Settings, Square, SquareCheck, SquareTerminal, Sun,
   Terminal, Trees, X,
   type IconNode,
@@ -45,6 +45,7 @@ const ICONS = {
   branch: GitBranch,
   general: LayoutDashboard,
   globe: Globe,
+  grip: GripVertical,
   keyboard: Keyboard,
   log: ScrollText,
   notes: NotebookPen,

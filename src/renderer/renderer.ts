@@ -22,6 +22,7 @@ import { createAddPaneButton, createModeSwitch, createTabStrip, showsAddPane } f
 import { createDrawer } from './drawer/drawer-view';
 import { matchesBinding, type KeyInput } from '../shared/keys/binding';
 import { mapShortcut, pressesWalkedToButton, type Action } from './keys/shortcuts';
+import { escapeDrag } from './panes/pane-arrangement-view';
 import { failureText } from '../shared/errors/failure';
 import { createStatusError } from './errors/status-error';
 import { fileLinkOpener, showFileHints } from './nvim/file-hints';
@@ -58,7 +59,8 @@ import {
   createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, setTypedName, showMode, showNotesPage, typedNames, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
-import { closePane, runPaneAction, type PanePorts } from './panes/pane-actions';
+import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
+import { applyLayout } from './app/apply-layout';
 import { createWhichKeyTracking } from './keys/which-key-tracking';
 import { sayHandover, type HandoverVoices } from './nvim/handover';
 import { screenView } from './keys/screen-view';
@@ -74,8 +76,8 @@ import { redrawJobCards } from './chat/chat-entries';
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
 // is the seam it had named for itself. What is left is plumbing: which page is in front, what the
 // status bar says, what the session file holds, and where a key goes. The next feature that needs room
-// splits again, and the seam then is the session: saveSession, applyLayout and restore, with the
-// `restoring` flag they share with comeHome and focusMode.
+// splits again, and the seam then is the session: saveSession and restore, with the `restoring` flag
+// they share with comeHome and focusMode (applyLayout has already gone, to app/apply-layout.ts).
 
 // board-writes.ts says why the app's own board writes are reported.
 const boardWrites = reportBoardWrites(window.dashboard);
@@ -281,6 +283,7 @@ function saveSession(): void {
       focused: page.focused,
       // The terminals, which are every pane a name can be typed into; see namePane.
       names: typedNames(page),
+      layout: page.layout,
     })),
   };
   // Typing a card title redraws the status bar on every keystroke and changes nothing here.
@@ -470,7 +473,7 @@ function addPane(page: Page, claude = false): void {
   }, (error: unknown) => showError('pane', `No new pane: ${failureText(error)}`));
 }
 
-const panePorts: PanePorts = { closePane: (slot, index) => bridge.closePane(slot, index), onError: showError };
+const panePorts: PanePorts = { closePane: (slot, index) => bridge.closePane(slot, index), onError: showError, onChanged: () => renderStatus() };
 
 // Builds the page for a slot, replacing whatever is there — a missing project's dead page becomes a
 // live one once the folder exists. A replacement keeps the old page's position in the list.
@@ -499,7 +502,7 @@ const { applyProjects, host } = createPageSync({
   comeHome(rebuild) {
     restoring = true;
     rebuild();
-    void bridge.getSession().then(applyLayout, () => undefined).finally(() => {
+    void bridge.getSession().then((session) => applyLayout(pages, session), () => undefined).finally(() => {
       restoring = false;
       landOn(activeIndex);
       renderStatus();
@@ -706,6 +709,8 @@ function apply(action: Action): void {
     case 'terminal-fold':
     case 'terminal-copy':
     case 'terminal-paste': return runPaneAction(page, action.kind, panePorts);
+    case 'terminal-resize':
+    case 'terminal-reorder': return runLayoutAction(page, action, panePorts);
     case 'section-move': return setMode(nextSectionMode(page.mode, action.direction));
     case 'markets-refresh': return page.markets?.refresh();
     case 'chat': return focusedChat(page)?.runCommand(action.command);
@@ -735,6 +740,12 @@ window.addEventListener('keyup', whichKey.track, true);
 // Capture phase runs before xterm's own key handler, so the shell never sees these keys.
 window.addEventListener('keydown', (event) => {
   whichKey.track(event);
+  // A pane drag held now takes Escape ahead of every screen (pane-arrangement-view.ts).
+  if (escapeDrag(event)) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
   // A dialog that is up owns the keyboard; overlay.ts says what counts as one. xterm's textarea is
   // inside none of them, so a pane keeps its shortcuts.
   if (event.target instanceof Element && event.target.closest(OVERLAY_SELECTOR)) return;
@@ -811,23 +822,6 @@ bridge.onTaskUpdate((result) => {
   pages.find((page) => !isProjectPage(page))?.command?.update(result);
 });
 
-// Each open project's view, focused pane and typed names, as the session has them. By path, not
-// position: an entry that failed to open has no page, so the two lists no longer line up and index 3
-// would hand project 4's view to project 5.
-function applyLayout(session: Session): void {
-  for (const entry of session.pages) {
-    const page = pages.find((candidate) => candidate.project.path === entry.path);
-    // A folder that went away while the app was closed comes back as the same dead page it would have
-    // become had it gone away mid-run. There is no view on it to restore.
-    if (!page || page.project.missing) continue;
-    showMode(page, entry.mode);
-    page.focused = entry.focused;
-    // Only the names you typed come back. A title dies with the program that set it, so a restored
-    // pane says nothing until whatever starts in it speaks up.
-    for (const pane of page.panes) setTypedName(pane, entry.names[pane.index] ?? pane.typedName);
-  }
-}
-
 // Puts back what the last run was left on: the same projects in the same order, each on the view it was
 // showing, with the same pane focused. One at a time, because main hands out a slot per project in the
 // order they are opened and that order is the tab strip.
@@ -849,7 +843,7 @@ async function restore(session: Session): Promise<void> {
         showError('start', `Failed to open ${entry.path}: ${failureText(error)}`);
       }
     }
-    applyLayout(session);
+    applyLayout(pages, session);
   } finally {
     // Saving again from here on, so the landing below is what writes the restored layout back — with any
     // project whose folder has gone missing already dropped from it.
