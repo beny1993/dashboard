@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T12:32:38.599Z",
-  "updatedAt": "2026-12-15T12:39:27.416Z",
+  "updatedAt": "2026-12-15T16:06:44.125Z",
   "branch": "project-tabs-in-the-title-bar-are-reordered",
   "pullRequest": 641,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-15T12:39:27.381Z",
       "body": "Pull request #641 opened: Reorder project tabs by dragging them along the title bar https://github.com/naeemba/dashboard/pull/641"
+    },
+    {
+      "at": "2026-12-15T16:06:44.125Z",
+      "body": "Review loop converged in 2 rounds, ready to merge. Round 1 fixed 5 threads in 6c2a4237: the drop line clears when the pointer leaves the strip, setData on dragstart so Chromium keeps the drag, the drag state resets when the strip rebuilds, plus 2 docs nits. Round 2 re-review resolved all of them. Nothing rejected and nothing open. PR marked ready; CI passed on head 6c2a4237."
     }
   ],
   "column": "Review",
