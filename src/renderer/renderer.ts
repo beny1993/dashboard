@@ -45,7 +45,7 @@ import { nextZoom } from '../shared/app/zoom';
 import { OVERLAY_SELECTOR, confirmOverlay, promptOverlay } from './app/overlay';
 import { anyWaiting, waitingNames } from '../shared/panes/waiting';
 import {
-  isProjectPage, landingPosition, managerRows, projectPosition, type ManagerPane, type ManagerRow,
+  isProjectPage, landingPosition, managerRows, movedPages, type ManagerPane, type ManagerRow,
 } from '../shared/manager/manager';
 import { createManagerPage } from './manager/manager-page';
 import { createProjectCloser } from './app/close-project';
@@ -524,9 +524,9 @@ const closeProject = createProjectCloser({
 // one you are on. Where it may land, and whether the page may move at all, are manager.ts's to answer.
 function moveProject(index: number, from = activeIndex): void {
   if (index >= pages.length || !isProjectPage(pages[from])) return;
-  const active = pages[activeIndex];
-  pages.splice(projectPosition(index), 0, ...pages.splice(from, 1));
-  activeIndex = pages.indexOf(active);
+  const moved = movedPages(pages, from, index, activeIndex);
+  pages.splice(0, pages.length, ...moved.pages);
+  activeIndex = moved.activeIndex;
   renderStatus();
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MANAGER_PROJECT, MANAGER_SLOT, alertSummary, openPanesOf, canOpen, groupOpenings, isPrinted, stateLabel, isAlerting, isManagerPath, isProjectPage, landingPosition, lineKey,
-  managerLines, managerRows, paneAge, projectPosition, removableWorktree, slotOfLine, tailLines,
+  managerLines, managerRows, movedPages, paneAge, projectPosition, removableWorktree, slotOfLine, tailLines,
   takesAnswer, answerTarget, projectWorktrees, queueRefresh, withQueue,
   type ManagerLine, type PaneSummary,
 } from './manager';
@@ -73,6 +73,22 @@ describe('projectPosition', () => {
   it('leaves every position behind the manager alone', () => {
     expect(projectPosition(1)).toBe(1);
     expect(projectPosition(4)).toBe(4);
+  });
+});
+
+describe('movedPages', () => {
+  const tabs = ['manager', 'web', 'api', 'docs', 'cli'];
+
+  it('keeps the page you are on active when another tab is dragged across it', () => {
+    expect(movedPages(tabs, 3, 1, 2)).toEqual({ pages: ['manager', 'docs', 'web', 'api', 'cli'], activeIndex: 3 });
+  });
+
+  it('follows the page you are on when its own key moves it', () => {
+    expect(movedPages(tabs, 2, 4, 2)).toEqual({ pages: ['manager', 'web', 'docs', 'cli', 'api'], activeIndex: 4 });
+  });
+
+  it('lands a tab dropped in front of the manager second', () => {
+    expect(movedPages(tabs, 4, 0, 1)).toEqual({ pages: ['manager', 'cli', 'web', 'api', 'docs'], activeIndex: 2 });
   });
 });
 
