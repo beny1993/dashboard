@@ -84,6 +84,18 @@ describe('a turn that ends on the usage limit', () => {
     expect(started.output).toMatch(/^queued q\d+, 1st: Claude's usage limit is reached until \d\d:\d\d/u);
   });
 
+  it('starts the queued work at the reset when the pane that hit the limit is gone', async () => {
+    const { answer, failed } = await worker();
+    await failed('2:1', LINE);
+    await answer({ directory: '/work/api', args: ['release', '2:1'] });
+    const queue = async () => (await answer({ directory: '/work/api', args: ['queue'] })).output;
+    expect((await answer({ directory: '/work/api', args: ['start', 'write the docs'] })).output).toMatch(/^queued q\d+, 1st: Claude's usage limit/u);
+    vi.setSystemTime(Date.UTC(2026, 11, 15, 13, 11));
+    answer.tellStalls();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await queue()).toBe('nothing queued');
+  });
+
   it('leaves a rate limit with no limit line to the API error path', async () => {
     const { failed, told, typed } = await worker();
     await failed('2:1');

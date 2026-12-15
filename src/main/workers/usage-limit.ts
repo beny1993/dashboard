@@ -123,7 +123,8 @@ export type UsageLimits = {
   // Why the queue starts nothing, until the latest reset heard of has passed, else null. The account's,
   // so it outlasts a pane released while it waited.
   hold(): string | null;
-  // Each pane whose reset has passed sent `continue`. True when one was.
+  // Each pane whose reset has passed sent `continue`. True when one was, or when the hold has just
+  // lifted: the queue is drained then even when the pane that set it is gone.
   sweep(): boolean;
 };
 
@@ -165,7 +166,9 @@ export function usageLimits(ports: UsageLimitPorts): UsageLimits {
         ports.log(id, 'the usage limit has reset: sent `continue`');
         ports.resume(id);
       }
-      return due.length > 0;
+      const lifted = holdUntil > 0 && now() >= holdUntil + WAKE_AFTER_MS;
+      if (lifted) holdUntil = 0;
+      return due.length > 0 || lifted;
     },
   };
 }

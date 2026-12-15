@@ -245,7 +245,8 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   reset, then nothing starts: `pane queue` ends in `held: Claude's usage limit
   is reached until 16:40`, a `pane run` is refused with it, and each main with
   a start held is told as the usage cap tells it. The hold outlasts the worker
-  being let go of (workers-decision-25).
+  being let go of, and the queue starts again a minute past the reset with
+  that worker gone too (workers-decision-25).
 - Given a worker stopped on the usage limit, when the reset is a minute past,
   then the app sends it `continue`, saying a workflow the limit stopped, a
   review loop among them, is resumed from its run id, not started again; the

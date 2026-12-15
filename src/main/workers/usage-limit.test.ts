@@ -108,7 +108,8 @@ describe('usageLimits', () => {
     at(RESET + 1);
     limits.working('0:2');
     at(RESET + WAKE_AFTER_MS);
-    expect(limits.sweep()).toBe(false);
+    // True for the hold lifting only: no `continue` is sent.
+    expect(limits.sweep()).toBe(true);
     expect(said.slice(1)).toEqual(['cleared 0:2']);
   });
 
@@ -119,6 +120,16 @@ describe('usageLimits', () => {
     limits.forget('0:2');
     expect(said.slice(1)).toEqual(['cleared 0:2']);
     expect(limits.hold()).not.toBeNull();
+    expect(limits.sweep()).toBe(false);
+  });
+
+  it('answers true once when the hold lifts with no pane left waiting, so the queue is drained', () => {
+    const { limits, at } = harness();
+    limits.failed('0:2', FIVE_HOUR);
+    limits.forget('0:2');
+    at(RESET + WAKE_AFTER_MS);
+    expect(limits.hold()).toBeNull();
+    expect(limits.sweep()).toBe(true);
     expect(limits.sweep()).toBe(false);
   });
 });
