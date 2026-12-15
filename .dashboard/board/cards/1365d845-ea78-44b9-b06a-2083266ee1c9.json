@@ -5,7 +5,8 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T22:03:45.619Z",
-  "updatedAt": "2026-12-15T22:03:45.620Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-15T22:03:57.124Z",
+  "branch": "a-worker-that-hits-the-usage-limit-waits-in",
+  "column": "Doing",
+  "order": 1
 }
