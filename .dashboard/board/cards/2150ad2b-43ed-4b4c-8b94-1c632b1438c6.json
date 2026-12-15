@@ -1,0 +1,11 @@
+{
+  "id": "2150ad2b-43ed-4b4c-8b94-1c632b1438c6",
+  "title": "Research: T3 Code (open-source T3) vs Dashboard, and what to borrow",
+  "notes": "Research only, no code changes. Which T3 project is open source, how T3 Code differs from Dashboard (agents, sessions, workers, board, terminal, git/PR, review, keys, platform, remote, licence, activity), and ideas worth borrowing, especially for running Codex (card bae98679).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-15T21:14:10.434Z",
+  "updatedAt": "2026-12-15T21:14:10.434Z",
+  "column": "Backlog",
+  "order": 6
+}
