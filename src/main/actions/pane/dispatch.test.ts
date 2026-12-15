@@ -5,7 +5,7 @@ import { paneDispatch, paneKind, screenNeedsShell, startChoice, type PaneDispatc
 
 const SHIP: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api.worktrees/fix', prompt: '/work-card c1',
-  resume: null, cardId: 'c1', dispatcherPath: null, as: null, choice: NO_CHOICE,
+  resume: null, cardId: 'c1', dispatcherPath: null, as: null, choice: NO_CHOICE, name: null,
 };
 const RUN: PaneDispatchInput = { ...SHIP, directory: '/work/api', prompt: 'research the cache', cardId: null, dispatcherPath: '/work/desk' };
 

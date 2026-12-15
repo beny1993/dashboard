@@ -79,8 +79,14 @@ logs on this machine — nothing is asked of any server.
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
 can be told to say what it is working on — and the name key names one yourself,
-which beats the title and lasts across a restart. Leave the box empty to go back
-to following the title. A title goes when the program that set it exits, so a
+which beats the title and lasts across a restart. A pane main starts work in is
+named for that work, over the title and under a name you typed: a shipped card's
+title (`review: <title>` for its review), else `pane start --name`, else the first
+words of the prompt's first line. `pane list` and `pane status` print the same
+name in their label column. Main forgets it when the pane closes or the next
+start there names nothing; after a restart a card's agent is named again from its
+card, any other worker is not. Leave the box empty to go back to main's name, else
+the title. A title goes when the program that set it exits, so a
 pane waiting on Enter to restart is back to its number. A long name is cut to
 what the line has room for. The number stays in front of both, because the focus
 keys are numbered.

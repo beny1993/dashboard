@@ -277,4 +277,11 @@ describe('queuedWork', () => {
     expect(queuedWork(run)).not.toHaveProperty('from');
     expect(queuedWork({ ...run, from: '' })).toBeUndefined();
   });
+
+  it('keeps a run\'s --name, which pane queue lists it by', () => {
+    const run = { kind: 'run', project: null, prompt: 'research the cache', card: null, worktree: false, folder: null, as: null, choice: NO_CHOICE };
+    expect(queuedWork({ ...run, name: 'cache study' })).toMatchObject({ name: 'cache study' });
+    expect(queuedWork(run)).not.toHaveProperty('name');
+    expect(queuedWork({ ...run, name: 3 })).toBeUndefined();
+  });
 });

@@ -592,8 +592,8 @@ function namePane(page: Page): void {
   void promptOverlay(
     'Name this pane',
     pane.typedName ?? '',
-    pane.title?.trim() || 'unnamed',
-    'Enter names it. An empty box goes back to following the title. Escape keeps what it has.',
+    paneName({ taskName: pane.taskName, title: pane.title }) ?? 'unnamed',
+    'Enter names it. An empty box goes back to the name main gave it, else the title. Escape keeps what it has.',
   ).then((answer) => {
     // Stored as typed and trimmed on the way out, by paneName, which is where every name arrives.
     if (answer !== null) pane.typedName = answer;

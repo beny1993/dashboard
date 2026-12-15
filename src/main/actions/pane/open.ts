@@ -58,7 +58,7 @@ export const paneOpen = action<PaneOpenPorts, PaneOpenInput, { output: string; i
       return { output: `opened ${id}`, index };
     }
     const started = await ports.dispatch({
-      id, projectPath: project.path, directory: folder, prompt: null, resume, cardId: null, dispatcherPath: null, as, choice: NO_CHOICE,
+      id, projectPath: project.path, directory: folder, prompt: null, resume, cardId: null, dispatcherPath: null, as, choice: NO_CHOICE, name: null,
     });
     return isRefused(started) ? started : { output: started.output, index };
   },

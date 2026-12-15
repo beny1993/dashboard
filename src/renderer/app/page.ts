@@ -201,6 +201,13 @@ export function setPaneTitle(pane: Pane, title: string | undefined): boolean {
   return paneName(pane) !== before;
 }
 
+// What main called the pane, as its list of open panes says it, set or cleared, and the folded bar
+// rewritten with it as setPaneTitle does.
+export function setTaskName(pane: Pane, name: string | undefined): void {
+  pane.taskName = name;
+  pane.element.dataset.label = paneLabel(pane.index, undefined, paneName(pane));
+}
+
 // A pane whose shell exited, made ready for the next one. xterm's reset leaves its markers standing, so
 // the print widths go too, or the file-hint key measures nvim's rows against the last run's widths.
 // Without the reset the `[exited 0] press Enter to restart` line stays in the scrollback and comes back

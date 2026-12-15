@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  paneLabel, paneName, sizeOfPane, startsEditor, terminalId, workersOfSlot,
+  paneLabel, paneName, sizeOfPane, taskName, startsEditor, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -91,6 +91,30 @@ describe('paneName', () => {
   // is drawn as a `\ufffd` in the status bar and the manager's row.
   it('cuts on whole characters, not halves of one', () => {
     expect(paneName({ title: '🙂'.repeat(41) })).toBe(`${'🙂'.repeat(39)}…`);
+  });
+});
+
+describe('paneName, with the name main gave the pane', () => {
+  // Over the agent's own title, which says nothing about which card it works; under a name you typed.
+  it('reads main\'s name over a title and a typed name over both', () => {
+    expect(paneName({ taskName: 'Fix the login', title: '✳ Claude Code' })).toBe('Fix the login');
+    expect(paneName({ typedName: 'mine', taskName: 'Fix the login' })).toBe('mine');
+    expect(paneName({ taskName: '  ', title: 'npm test' })).toBe('npm test');
+  });
+});
+
+describe('taskName', () => {
+  it('is one line with no tabs, so it prints as a label and a pane list column', () => {
+    expect(taskName('Fix\tthe\nlogin\u0007  page ')).toBe('Fix the login page');
+  });
+
+  it('is cut like any name', () => {
+    expect(taskName('a'.repeat(50))).toBe(`${'a'.repeat(39)}…`);
+  });
+
+  it('is nothing for nothing', () => {
+    expect(taskName(null)).toBeUndefined();
+    expect(taskName(' \n ')).toBeUndefined();
   });
 });
 

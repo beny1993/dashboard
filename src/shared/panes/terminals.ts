@@ -36,16 +36,18 @@ export function terminalId(slot: number, index: number): string {
 // keyboard is in, then which checkout it is looking at, then what someone called it.
 // The editor and the main session have names rather than numbers: neither is one of the workers, and
 // `terminal 1` beside a column of workers would read as the first of them.
-export function paneLabel(index: number, branch?: string, name?: string): string {
+export function paneLabel(index: number, branch?: string, name?: string | null): string {
   const base = index === EDITOR_INDEX ? 'nvim' : index === MAIN_INDEX ? 'main' : `terminal ${index + 1}`;
-  return [base, branch, name].filter((part) => part !== undefined).join(' · ');
+  return [base, branch, name].filter((part) => part !== undefined && part !== null).join(' · ');
 }
 
 const NAME_LIMIT = 40;
 
-// What a pane is called, out of the two things that can call it something. A name you typed wins: a
+// What a pane is called, out of the three things that can call it something. A name you typed wins: a
 // title is a hint and nothing more, because the shell rewrites it on every prompt — take it over a
-// typed name and the name you chose is gone by the next `ls`.
+// typed name and the name you chose is gone by the next `ls`. Between them is the name main gave the
+// pane when it started work there (taskName): the task outlasts any title the agent's program sets,
+// and is what tells one worker from the next at a glance.
 //
 // Blank is not a name. Clearing the typed name is how you go back to following the title, and a
 // program is free to set the title to nothing, so neither may leave a pane reading `terminal 3 · `.
@@ -57,10 +59,21 @@ const NAME_LIMIT = 40;
 // shrink below their text. A hundred-character title there pushes the right end off the window, and
 // the right end of the status bar is the part that says which pane is ringing. Cut once here, where
 // every name arrives, rather than in each of them.
-export function paneName(pane: { typedName?: string; title?: string }): string | undefined {
-  const name = pane.typedName?.trim() || pane.title?.trim() || undefined;
+export function paneName(pane: { typedName?: string; taskName?: string; title?: string }): string | undefined {
+  return cutName(pane.typedName?.trim() || pane.taskName?.trim() || pane.title?.trim() || undefined);
+}
+
+function cutName(name: string | undefined): string | undefined {
   if (name === undefined || name.length <= NAME_LIMIT) return name;
   return `${[...name].slice(0, NAME_LIMIT - 1).join('').trimEnd()}…`;
+}
+
+// The name main gives a pane it starts work in: a card's title, `pane start --name`, or the first words
+// of its prompt. A label only, never read back as an instruction, so it is made safe to print as one:
+// a single line with no tabs or control characters (`pane list` is tab separated), cut like any name.
+// Undefined for nothing to say.
+export function taskName(text: string | null | undefined): string | undefined {
+  return cutName(text?.replace(/[\s\p{Cc}]+/gu, ' ').trim() || undefined);
 }
 
 // The branch a pane is on, or undefined when it is on the project's own checkout. Kept beside

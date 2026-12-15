@@ -9,7 +9,7 @@ import type { ChatPreferences } from '../../../shared/app/bridge';
 
 const RUN: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api', prompt: 'research the cache',
-  resume: null, cardId: null, dispatcherPath: '/work/desk', as: null, choice: NO_CHOICE,
+  resume: null, cardId: null, dispatcherPath: '/work/desk', as: null, choice: NO_CHOICE, name: null,
 };
 
 // The pane's scope before the dispatch.
@@ -24,14 +24,15 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
   const configured: [number, ChatPreferences][] = [];
-  const { dispatch, send, model, modelOf, restore, forget } = paneActions({
+  let changes = 0;
+  const { dispatch, send, model, modelOf, restore, forget, names, nameOf } = paneActions({
     platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', workerOff: () => ({}), newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => ({ ...NO_CHOICE, everyModel: null }),
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
     shells: new Map([['2:3', { kill: () => undefined }]]), spawn: (id) => { const unit = spawned.shift(); if (unit === undefined) units.delete(id); else units.set(id, unit); }, agentStarted: () => undefined,
     startScreen, log: (draft) => logged.push(draft),
     project: () => undefined, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
-    endClaim: () => undefined, changed: () => undefined, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
+    endClaim: () => undefined, changed: () => { changes += 1; }, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
     screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
     givePane: () => undefined,
@@ -42,7 +43,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     },
     configure: async (key, change) => { configured.push([key, change]); },
   });
-  return { dispatch, send, model, modelOf, restore, forget, mainsWorkers, stops, logged, configured };
+  return { dispatch, send, model, modelOf, restore, forget, names, nameOf, changes: () => changes, mainsWorkers, stops, logged, configured };
 }
 
 describe('paneActions', () => {
@@ -76,6 +77,20 @@ describe('paneActions', () => {
   it('reads a terminal worker\'s model against the models of the main on its page', async () => {
     const { model } = wired({ screen: false });
     expect(await model.call({ id: '2:3', name: 'opsu' })).toEqual({ refused: 'Claude has no model named opsu: sonnet' });
+  });
+
+  // The pane may already be open, which no opening redraws, so every screen is told.
+  it('names a pane for the work started in it, until a start that names none or its drop', async () => {
+    const { dispatch, names, nameOf, forget, changes } = wired();
+    await dispatch.call({ ...RUN, name: 'Fix\tthe login' });
+    expect(nameOf('2:3')).toBe('Fix the login');
+    expect(names()).toEqual({ '2:3': 'Fix the login' });
+    expect(changes()).toBe(1);
+    await dispatch.call(RUN);
+    expect(nameOf('2:3')).toBeUndefined();
+    await dispatch.call({ ...RUN, name: 'again' });
+    forget('2:3');
+    expect(names()).toEqual({});
   });
 
   it('forgets a dropped pane\'s model, so a plain shell later opened at its id names none', async () => {

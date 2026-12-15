@@ -38,7 +38,9 @@ right](docs/screenshots/terminals.png)
   another model without losing its conversation; a restart puts it back on the model it started
   on. `pane start --worktree` gives a worker a throwaway worktree, removed with its pane, cut off
   the base or, with `--from <ref>`, at a branch to work on or a commit; every worktree the app makes
-  runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A worker starts
+  runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A worker's pane is
+  named for its task, on its bar, the status bar and `pane list`: a shipped card's title, else
+  `pane start --name <words>`, else its prompt's first words. A worker starts
   without the language servers, claude.ai connectors, synced skills and plugins no worker used,
   about 15k tokens off each one's prompt (`workers.languageServers`, `workers.extras` give them
   back). Alt+W on the Claude screen lists main's workers and its queue, Enter goes to one, D

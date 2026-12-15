@@ -1,4 +1,5 @@
 import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
+import { cardPaneName } from '../../../shared/workers/worker-roster';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { nextPaneIndex } from '../../../shared/panes/pane-layout';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../../shared/panes/terminals';
@@ -93,6 +94,8 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       return ports.dispatch({
         id, projectPath, directory: card?.worktreePath ?? conversation.directory, prompt: null,
         resume: conversation.session, cardId: null, dispatcherPath, as: 'terminal', choice: NO_CHOICE,
+        // A card's agent is named for its card again; any other worker's name went with the last run.
+        name: card === undefined ? null : cardPaneName(card),
       });
     };
     const started: Promise<{ output: string } | Refused>[] = [];

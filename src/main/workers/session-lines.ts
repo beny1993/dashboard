@@ -13,7 +13,7 @@ import type { ReleasedPanes } from './released-panes';
 // report`, and the roster every page's status line and popup reads. The ledger they read stays in
 // session-requests.ts; what is read of it comes in as `ledger`.
 
-export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf'>;
+export type LinesPorts = Pick<SessionPorts, 'openPanes' | 'directoryOf' | 'paneCard' | 'openPullRequests' | 'openSlots' | 'modelOf' | 'taskNameOf'>;
 
 export type LinesLedger = {
   // The pane's state column: main, idle, busy, a hook's last word, paused or stalled.
@@ -35,11 +35,12 @@ export type LinesLedger = {
 };
 
 export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
-  // The id, label and state that lead both pane list's line and pane status's, the state followed by
+  // The id, label (with the name main gave the pane) and state that lead both pane list's line and
+  // pane status's, the state followed by
   // the model its worker was started on, or switched to since (pane.model), when one was chosen.
   function paneHead(id: string): string {
     const model = ports.modelOf(id);
-    return `${id}\t${paneLabel(paneFromId(id).index)}\t${ledger.stateOf(id)}${model === null ? '' : ` on ${model}`}`;
+    return `${id}\t${paneLabel(paneFromId(id).index, undefined, ports.taskNameOf(id))}\t${ledger.stateOf(id)}${model === null ? '' : ` on ${model}`}`;
   }
 
   function paneLine(id: string, prefix = ''): string {
