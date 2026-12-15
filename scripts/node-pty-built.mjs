@@ -11,7 +11,7 @@
 //
 // The whole folder, because what sits beside pty.node differs by platform: spawn-helper on a mac,
 // conpty.node, conpty_console_list.node and conpty/ on Windows. The copy keeps spawn-helper's exec
-// bit, which patches/node-pty@1.1.0.patch gives the prebuilt one.
+// bit, which scripts/node-pty-exec-bit.mjs gives the prebuilt one after every install.
 //
 // Only what build/Release lacks is copied, and nothing there is overwritten. On Windows node-pty's
 // install script has already put conpty/ there, and pnpm restores it from its store as hard links:

@@ -51,3 +51,5 @@ One line per merged change: date and why.
   ran and lazygit was `command not found`
 - 2026-12-14 — Fresh worktrees' shells start: node-pty 1.1.0's tarball ships the prebuilt
   spawn-helper without its exec bit, so the node-pty patch sets it
+- 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:
+  a root `postinstall` sets the spawn-helpers' exec bit that the install took off

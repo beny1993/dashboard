@@ -18,6 +18,7 @@
     "test": "vitest run",
     "readme": "node scripts/readme-step.mjs",
     "check": "node scripts/check-step.mjs",
+    "postinstall": "node scripts/node-pty-exec-bit.mjs",
     "prepare": "git config core.hooksPath .githooks"
   },
   "keywords": [],
