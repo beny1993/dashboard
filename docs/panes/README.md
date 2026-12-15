@@ -139,7 +139,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.
 - Pane host: `pane-host-protocol.ts` (with the older versions' sockets,
   `olderHostSockets`), `host-socket.ts` (shared with the screen host,
-  workers-decision-6), `pane-host-server.ts`, `pane-host-entry.ts`,
+  workers-decision-6), `host-build.ts` (a host of another build,
+  panes-decision-3), `pane-host-server.ts`, `pane-host-entry.ts`,
   `pane-host-client.ts`, `pane-shell.ts`, `pane-shells.ts`, `adopted-pane.ts`,
   and `vite.pane-host.config.ts` at the root
 - Output no faster than it draws: `output-pauses.ts`, and `write-flow.ts` in
@@ -244,6 +245,14 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given an update that bumps the pane host's protocol version, when the app
   opens, then the old host's shells are killed, unless an app of the old version
   still holds that host or the host has not answered within ten seconds.
+- Given a pane host of another build (or one too old to say its build) holding
+  no shells, when the app opens, then it is quit and this build's started
+  before any project opens (panes-decision-3).
+- Given a pane host of another build holding shells, when the app opens, then
+  its shells are kept and the status bar says `Terminals run on an older
+  version · Ctrl+Shift+G to replace them`. Replace the older terminals in the
+  updates dialog ends every terminal and starts this build's host; Enter in a
+  pane starts its shell again on it.
 
 ## Open questions
 

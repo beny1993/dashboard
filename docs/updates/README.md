@@ -25,6 +25,11 @@ settings row says. Its rows depend on where the update is:
   row, never on its own.
 - **What's new** shows the release's notes in the what's-new popup; Enter on a
   line opens the release page.
+- **Replace the older terminals** is there while the terminals run on an older
+  version than the app: the pane host of the build before kept running for the
+  shells it held. It ends every terminal and starts this version's host; Enter
+  in a pane starts its shell again. The status bar says `Terminals run on an
+  older version · Ctrl+Shift+G to replace them` until then (panes-decision-3).
 
 The arrows walk the rows, Enter picks one, Escape closes. A download that
 failed, or a staged build that is not the release, is said on the dialog and on

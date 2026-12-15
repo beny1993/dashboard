@@ -141,3 +141,40 @@ still records `[]`, and a kept shell's `['-l']` is read back as `[]`
 (`isPlainShell`), since `runsAnAgent` reads any argument as an agent. The
 `-ilc` panes (editor, agents) are a separate case: they run a command, not
 the user's own prompt.
+
+## panes-decision-3: A pane host of another build is replaced when empty, kept and flagged when not
+
+A rebuild with a node-pty fix (#629) was installed and the app restarted, but
+the host from the build before kept running. Its protocol version was the
+same, so the new app adopted it, and the host ran the old code it had loaded:
+every new terminal in every project ended at once with exit code 127 until the
+host was stopped by hand (2026-12-15). The protocol version says only whether
+the two can talk, not which code the host runs.
+
+So the host says its build stamp (`<version>+<commit>`, the app's
+`__BUILD_VERSION__`) in its `panes` answer to `hello`, an optional field an
+older app ignores, and the protocol stays at version 1 (panes-decision-1). A
+host too old to say one counts as another build. On launch, before `ready`
+settles (`hostBuildVerdict` in `host-build.ts`):
+
+- Same build: adopted, as before.
+- Another build holding no shells: replaced quietly. Nothing is lost, and the
+  person never has to stop it.
+- Another build holding shells: kept, so no shell or Claude conversation is
+  lost to an update, and the status bar says `Terminals run on an older version
+  · Ctrl+Shift+G to replace them`. The updates dialog's row **Replace the older
+  terminals** does it (`update.terminals`). Each pane's shell ends and starts
+  again on this version with Enter, as any ended pane does. Starting them again
+  by itself was turned down: an agent pane would resume its conversation on its
+  own, and the person picked an action that says it ends every terminal.
+
+The host being replaced is an older build's, so nothing new can be said to it:
+it drops a message it has never heard of. It is quit in what every version
+knows. The app kills each shell it runs, closes its connection, and the host
+exits as it does once no app is left and its last shell has ended. The app
+waits for the socket to stop answering (`stopsAnswering`), since a host of this
+build started while the old one still listens finds the socket taken and
+leaves, then launches and connects to its own. A shell that outlives its kill
+holds the old host up. The app then connects to it again, the row stays, and the
+action says the older terminals did not all stop. At launch a host is replaced
+at most once, so a second answer of another build is kept, not chased.
