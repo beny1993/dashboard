@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.75.0 (2026-12-15)
+
+### What's Changed
+* Plain terminals start in the installed app: node-pty finds spawn-helper from app.asar.unpacked by @beny1993 in https://github.com/naeemba/dashboard/pull/629
+* Cmd+=, Cmd+- and Cmd+0 zoom the whole window, kept across restarts by @beny1993 in https://github.com/naeemba/dashboard/pull/630
+* Give node-pty's prebuilt spawn-helper its exec bit in the pnpm patch by @beny1993 in https://github.com/naeemba/dashboard/pull/632
+* Plain terminals start as login shells; main runs gh on the login shell's PATH by @beny1993 in https://github.com/naeemba/dashboard/pull/631
+
+### New Contributors
+* @beny1993 made their first contribution in https://github.com/naeemba/dashboard/pull/629
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.74.0...v2.75.0
+
 ## v2.74.0 (2026-12-09)
 
 ### What's new
