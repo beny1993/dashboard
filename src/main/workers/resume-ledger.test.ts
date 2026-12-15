@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { PaneConversation } from './claude-resume';
 import { RESUME_GRACE_MS, resumeLedger } from './resume-ledger';
 import type { SavedPage } from '../app/session';
+import { evenLayout } from '../../shared/panes/pane-arrangement';
 
 const ID = 'ccaaf965-c864-48db-8044-30bf27d93087';
 const OTHER = '4a8480d2-4e1d-4dca-8cac-f7a8e29548a3';
 const conversation = (session: string, directory = '/work/api'): PaneConversation => ({ session, directory });
 const pages: SavedPage[] = [
-  { path: '/work/api', mode: 'terminals', focused: 0, names: [], claude: [null, conversation(ID), null, null, null] },
+  { path: '/work/api', mode: 'terminals', focused: 0, names: [], layout: evenLayout(), claude: [null, conversation(ID), null, null, null] },
 ];
 const everywhere = (): boolean => true;
 const LAUNCH = 1_000_000;

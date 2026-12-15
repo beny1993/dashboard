@@ -1,18 +1,23 @@
-import { dropRow } from '../board/board-drag';
+import { createDropMarker } from '../board/drop-marker';
 import {
-  SPLIT_STEP, WEIGHT_STEP, arrange, clampSplit, moveTo, resizePair, resizePartner, splitAt, stepOrder, weightOf,
+  arrange, drawnWeights, keptOrder, moveTo, openBelow, resizeLayout, resizePair, splitAt, stepOrder, weightOf, withWeights,
 } from '../../shared/panes/pane-arrangement';
-import { MAIN_INDEX } from '../../shared/panes/terminals';
-import { fitPanes, type Page } from '../app/page';
+import type { Page } from '../app/page';
 import { icon } from '../app/icons';
-import type { Pane } from './pane';
+import { isModified } from '../keys/shortcuts';
+import { fitPanes, focusPane, type Pane } from './pane';
 
 // The terminals view's layout drawn, and the mouse and keys that change it: the line between main and
 // the workers, a grip that drags a worker to another place in the list, and an edge under each worker
-// that trades height with the one below. Every number is pane-arrangement.ts's; this measures and draws.
+// that trades height with the open one below. Every number is pane-arrangement.ts's; this measures and
+// draws.
 //
 // A worker's place is the flex `order` of its box, not where the box sits among its siblings: moving a
 // box in the DOM takes the keyboard out of it and reloads anything framed inside it.
+
+function foldedOn(page: Page): (index: number) => boolean {
+  return (index) => page.panes.find((each) => each.index === index)?.folded === true;
+}
 
 // The layout onto the page: main's share of the width, each worker's height and place, and page.panes
 // sorted to match, which is what the focus keys walk. A number the layout places that is not open now
@@ -20,39 +25,50 @@ import type { Pane } from './pane';
 export function drawArrangement(page: Page): void {
   page.views.terminals?.style.setProperty('--main-share', String(page.layout.split));
   const drawn = arrange(page.panes.map((pane) => pane.index), page.layout.order);
-  page.layout.order = [...drawn, ...page.layout.order.filter((index) => !drawn.includes(index))];
+  page.layout.order = keptOrder(page.layout.order, drawn);
   page.panes.sort((first, second) => drawn.indexOf(first.index) - drawn.indexOf(second.index));
+  const folded = foldedOn(page);
+  const weights = drawnWeights(page.layout, drawn, folded);
   page.panes.forEach((pane, at) => {
     pane.element.style.order = String(at);
-    pane.element.style.setProperty('--weight', String(weightOf(page.layout, pane.index)));
-    // Only a worker with another under it has an edge to drag: the list ends at the last one.
+    pane.element.style.setProperty('--weight', String(weights[at]));
+    // The last worker has no line under it. One with no open worker below has the line but nothing to
+    // trade with, and a folded bar has no height to give: their edges draw and take no hold.
     const edge = pane.element.querySelector<HTMLElement>('.pane-resize');
-    if (edge) edge.hidden = at === page.panes.length - 1;
+    if (!edge) return;
+    edge.hidden = at === page.panes.length - 1;
+    edge.classList.toggle('stuck', pane.folded === true || openBelow(drawn, folded, pane.index) === undefined);
   });
 }
 
-// A worker main closed: its place and height go with it, so the next pane given its number starts at
-// the bottom of the list at the even height.
-export function forgetClosed(page: Page, open: readonly number[]): void {
-  page.layout.order = page.layout.order.filter((index) => open.includes(index));
-  page.layout.weights = page.layout.weights.map((weight, index) => (open.includes(index) ? weight : null));
-}
-
 // A gesture held by the pointer until it is let go, wherever the pointer goes meanwhile: captured, so
-// crossing a terminal or leaving the window does not drop it.
-function onDrag(handle: HTMLElement, start: (event: PointerEvent) => boolean, move: (event: PointerEvent) => void, end: () => void): void {
+// crossing a terminal or leaving the window does not drop it. Letting go commits it; Escape, a cancelled
+// pointer, the window losing focus or the capture lost any other way gives it up. The release is heard
+// on the window, so a handle main takes off the page mid-drag still ends it.
+function onDrag(handle: HTMLElement, start: (event: PointerEvent) => boolean, move: (event: PointerEvent) => void, end: (commit: boolean) => void): void {
   handle.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !start(event)) return;
     event.preventDefault();
     event.stopPropagation();
     handle.setPointerCapture(event.pointerId);
-    const finish = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('lostpointercapture', finish);
-      end();
+    const drag = new AbortController();
+    const { signal } = drag;
+    const finish = (commit: boolean) => {
+      drag.abort();
+      end(commit);
     };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('lostpointercapture', finish);
+    handle.addEventListener('pointermove', move, { signal });
+    window.addEventListener('pointerup', () => finish(true), { signal });
+    window.addEventListener('pointercancel', () => finish(false), { signal });
+    window.addEventListener('blur', () => finish(false), { signal });
+    handle.addEventListener('lostpointercapture', () => finish(false), { signal });
+    // Ahead of the pane under the pointer, which would otherwise take the Escape too.
+    window.addEventListener('keydown', (key) => {
+      if (key.code !== 'Escape' || isModified(key)) return;
+      key.preventDefault();
+      key.stopPropagation();
+      finish(false);
+    }, { signal, capture: true });
   });
   // The click that follows a press is the drag's, not the folded bar's that would open the pane.
   handle.addEventListener('click', (event) => event.stopPropagation());
@@ -63,52 +79,53 @@ export function addSplit(page: Page, view: HTMLElement, changed: () => void): vo
   const split = document.createElement('div');
   split.className = 'pane-split';
   view.append(split);
-  onDrag(split, () => true, (event) => {
+  let startSplit = page.layout.split;
+  onDrag(split, () => {
+    startSplit = page.layout.split;
+    return true;
+  }, (event) => {
     const box = view.getBoundingClientRect();
     page.layout.split = splitAt(event.clientX, box.left, box.width);
     drawArrangement(page);
-  }, () => {
-    fitPanes(page);
-    changed();
+  }, (commit) => {
+    if (!commit) page.layout.split = startSplit;
+    drawArrangement(page);
+    fitPanes(page.panes);
+    if (commit) changed();
   });
 }
 
 // The keyboard onto a worker the mouse took hold of, the way a click on a row selects it first. A
 // folded one cannot take it and is left where it is.
 function select(pane: Pane): void {
-  if (pane.folded) return;
-  if (pane.screen) pane.screen.focus();
-  else pane.terminal.focus();
+  if (!pane.folded) focusPane(pane);
 }
 
 // A worker's grip, among its corner buttons, and the edge along its foot.
 export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, changed: () => void): void {
+  // Out of the Tab order: it does nothing from the keyboard, where Alt+Shift+K and J move the worker.
   const grip = document.createElement('button');
   grip.type = 'button';
+  grip.tabIndex = -1;
   grip.className = 'pane-grip';
   grip.title = 'Drag to move';
   grip.append(icon('grip'));
   controls.prepend(grip);
-  let row = 0;
-  const mark = (at: number | undefined) => page.panes.forEach((each, place) => {
-    each.element.classList.toggle('drop-above', place === at);
-    each.element.classList.toggle('drop-below', at === page.panes.length && place === at - 1);
-  });
+  const marker = createDropMarker();
+  const drawnBoxes = () => page.panes.map((each) => each.element);
+  let pointerY: number | undefined;
   onDrag(grip, () => {
     // Let go without moving, it stays where it is.
-    row = page.panes.indexOf(pane);
+    pointerY = undefined;
     select(pane);
     return true;
   }, (event) => {
-    row = dropRow(page.panes.map((each) => {
-      const box = each.element.getBoundingClientRect();
-      return box.top + box.height / 2;
-    }), event.clientY);
-    mark(row);
-  }, () => {
-    mark(undefined);
-    const order = page.panes.map((each) => each.index);
-    page.layout.order = moveTo(order, pane.index, row);
+    pointerY = event.clientY;
+    marker.markSoon(drawnBoxes, pointerY);
+  }, (commit) => {
+    marker.clear();
+    if (!commit || pointerY === undefined) return;
+    page.layout.order = moveTo(page.panes.map((each) => each.index), pane.index, marker.rowUnder(drawnBoxes(), pointerY));
     drawArrangement(page);
     changed();
   });
@@ -116,51 +133,38 @@ export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, 
   const edge = document.createElement('div');
   edge.className = 'pane-resize';
   pane.element.append(edge);
-  let from = { y: 0, unit: 1, grown: 1, partner: 1, below: undefined as Pane | undefined };
+  let drag: { startY: number; heightPerWeight: number; grown: number; partner: number; below: number; weights: (number | null)[] } | undefined;
   onDrag(edge, (event) => {
-    const at = page.panes.indexOf(pane);
-    const below = page.panes.slice(at + 1).find((each) => !each.folded);
+    const below = page.panes.find((each) => each.index === openBelow(page.panes.map((one) => one.index), foldedOn(page), pane.index));
     if (!below) return false;
     select(pane);
     const grown = weightOf(page.layout, pane.index);
     const partner = weightOf(page.layout, below.index);
     const height = pane.element.getBoundingClientRect().height + below.element.getBoundingClientRect().height;
-    from = { y: event.clientY, unit: height / (grown + partner), grown, partner, below };
+    drag = { startY: event.clientY, heightPerWeight: height / (grown + partner), grown, partner, below: below.index, weights: page.layout.weights };
     return true;
   }, (event) => {
-    if (!from.below) return;
-    const [grown, partner] = resizePair(from.grown, from.partner, (event.clientY - from.y) / from.unit);
-    setWeights(page, pane.index, grown, from.below.index, partner);
-  }, () => {
-    fitPanes(page);
-    changed();
+    if (!drag) return;
+    const [grown, partner] = resizePair(drag.grown, drag.partner, (event.clientY - drag.startY) / drag.heightPerWeight);
+    page.layout.weights = withWeights(drag.weights, [[pane.index, grown], [drag.below, partner]]);
+    drawArrangement(page);
+  }, (commit) => {
+    if (!commit && drag) page.layout.weights = drag.weights;
+    drag = undefined;
+    drawArrangement(page);
+    fitPanes(page.panes);
+    if (commit) changed();
   });
 }
 
-function setWeights(page: Page, first: number, firstWeight: number, second: number, secondWeight: number): void {
-  const weights = [...page.layout.weights];
-  while (weights.length <= Math.max(first, second)) weights.push(null);
-  weights[first] = firstWeight;
-  weights[second] = secondWeight;
-  page.layout.weights = weights;
-  drawArrangement(page);
-}
-
 // The grow and shrink keys: main's column wider or narrower, or a worker taller or shorter against the
-// worker resize-partner names.
+// worker resizePartner names.
 export function resizeFocused(page: Page, step: 1 | -1, changed: () => void): void {
-  if (page.focused === MAIN_INDEX) {
-    page.layout.split = clampSplit(page.layout.split + step * SPLIT_STEP);
-    drawArrangement(page);
-  } else {
-    const order = page.panes.map((each) => each.index);
-    const folded = (index: number) => page.panes.find((each) => each.index === index)?.folded === true;
-    const partner = resizePartner(order, folded, page.focused);
-    if (partner === undefined) return;
-    const [grown, given] = resizePair(weightOf(page.layout, page.focused), weightOf(page.layout, partner), step * WEIGHT_STEP);
-    setWeights(page, page.focused, grown, partner, given);
-  }
-  fitPanes(page);
+  const next = resizeLayout(page.layout, page.panes.map((each) => each.index), foldedOn(page), page.focused, step);
+  if (!next) return;
+  page.layout = next;
+  drawArrangement(page);
+  fitPanes(page.panes);
   changed();
 }
 

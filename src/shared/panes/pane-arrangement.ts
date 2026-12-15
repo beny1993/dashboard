@@ -1,4 +1,5 @@
 import { clampIndex } from '../app/clamp-index';
+import { MAIN_INDEX } from './terminals';
 
 // How a project's terminals view is laid out, which the mouse and the keys both change and a restart
 // puts back: where the line between main and the worker list sits, the order the workers are drawn in,
@@ -16,11 +17,14 @@ export const EVEN_SPLIT = 0.5;
 // cannot find again to drag back.
 const MIN_SPLIT = 0.2;
 const MAX_SPLIT = 0.8;
-export const SPLIT_STEP = 0.05;
+const SPLIT_STEP = 0.05;
 export const EVEN_WEIGHT = 1;
 // A quarter of an even share, the size of a few rows: the same reason as MIN_SPLIT.
 const MIN_WEIGHT = 0.25;
-export const WEIGHT_STEP = 0.25;
+// Eight even shares, more than any list a screen shows: a weight past it is a hand edit or a broken file,
+// not one a drag or the keys could have left.
+const MAX_WEIGHT = 8;
+const WEIGHT_STEP = 0.25;
 
 export function evenLayout(): PaneLayout {
   return { split: EVEN_SPLIT, order: [], weights: [] };
@@ -47,8 +51,42 @@ export function arrange(open: readonly number[], order: readonly number[]): numb
   return [...placed, ...open.filter((index) => !placed.includes(index)).sort((first, second) => first - second)];
 }
 
+// The saved order with the workers drawn now: every number keeps its place, an open one and one that is
+// not (a pane being rebuilt as a Claude screen comes back where it was), and a new one goes last.
+// Dropping a closed number is keepOpen's.
+export function keptOrder(order: readonly number[], drawn: readonly number[]): number[] {
+  return [...new Set([...order, ...drawn])];
+}
+
+// The layout with only the open workers' places and heights, so the next pane given a closed one's
+// number opens at the bottom at the even height. The split is the page's, whoever is open.
+export function keepOpen(layout: PaneLayout, open: readonly number[]): PaneLayout {
+  return {
+    split: layout.split,
+    order: layout.order.filter((index) => open.includes(index)),
+    weights: layout.weights.map((weight, index) => (open.includes(index) ? weight : null)),
+  };
+}
+
+// Each worker's weight as drawn, in `order`: the open ones' scaled to add up to how many there are.
+// A flex grow under 1 in all hands out only that part of the free room, so a worker left alone at half
+// a share, beside a folded or closed one, would fill half the list and leave the rest blank.
+export function drawnWeights(layout: PaneLayout, order: readonly number[], folded: (index: number) => boolean): number[] {
+  const open = order.filter((index) => !folded(index));
+  const total = open.reduce((sum, index) => sum + weightOf(layout, index), 0);
+  const scale = total > 0 ? open.length / total : 1;
+  return order.map((index) => weightOf(layout, index) * (folded(index) ? 1 : scale));
+}
+
+// Weights by number with some of them set, the ones before a new number padded with the even share.
+export function withWeights(weights: readonly (number | null)[], changes: readonly (readonly [number, number])[]): (number | null)[] {
+  const length = Math.max(weights.length, ...changes.map(([index]) => index + 1));
+  const set = new Map(changes);
+  return Array.from({ length }, (_, index) => set.get(index) ?? weights[index] ?? null);
+}
+
 // A worker let go of at `row`, the place in the list as drawn (dragged one included) it would sit above:
-// board-drag.ts's dropRow, which the list's drag reads too.
+// drop-row.ts's dropRow, which the board's drag reads too.
 export function moveTo(order: readonly number[], index: number, row: number): number[] {
   const from = order.indexOf(index);
   if (from === -1) return [...order];
@@ -64,12 +102,19 @@ export function stepOrder(order: readonly number[], index: number, step: 1 | -1)
   return moveTo(order, index, step === 1 ? from + 2 : from - 1);
 }
 
-// The worker a resize trades height with: the next open one below, else the nearest open one above.
-// A folded worker is a bar of fixed height, so it has nothing to give; none at all is undefined.
+// The next open worker below, the one the edge along a worker's foot trades height with. A folded worker
+// is a bar of fixed height, so it has nothing to give; none at all is undefined.
+export function openBelow(order: readonly number[], folded: (index: number) => boolean, index: number): number | undefined {
+  const at = order.indexOf(index);
+  return at === -1 ? undefined : order.slice(at + 1).find((each) => !folded(each));
+}
+
+// The worker the grow and shrink keys trade height with: the open one below, else the nearest open one
+// above, so the keys still work at the bottom of the list where there is no edge to drag.
 export function resizePartner(order: readonly number[], folded: (index: number) => boolean, index: number): number | undefined {
   const at = order.indexOf(index);
   if (at === -1) return undefined;
-  return order.slice(at + 1).find((each) => !folded(each)) ?? order.slice(0, at).reverse().find((each) => !folded(each));
+  return openBelow(order, folded, index) ?? order.slice(0, at).reverse().find((each) => !folded(each));
 }
 
 // Height moved from one worker to its partner, `delta` in weight: the two keep their sum, so the rest of
@@ -78,6 +123,16 @@ export function resizePair(grown: number, partner: number, delta: number): [numb
   const total = grown + partner;
   const next = Math.min(total - MIN_WEIGHT, Math.max(MIN_WEIGHT, grown + delta));
   return [next, total - next];
+}
+
+// The grow and shrink keys on the pane you are in: main's column wider or narrower, or a worker taller
+// or shorter against its resizePartner. Undefined when a worker has nobody to trade with.
+export function resizeLayout(layout: PaneLayout, order: readonly number[], folded: (index: number) => boolean, focused: number, step: 1 | -1): PaneLayout | undefined {
+  if (focused === MAIN_INDEX) return { ...layout, split: clampSplit(layout.split + step * SPLIT_STEP) };
+  const partner = resizePartner(order, folded, focused);
+  if (partner === undefined) return undefined;
+  const [grown, given] = resizePair(weightOf(layout, focused), weightOf(layout, partner), step * WEIGHT_STEP);
+  return { ...layout, weights: withWeights(layout.weights, [[focused, grown], [partner, given]]) };
 }
 
 // A layout as session.json holds it, which an older version or a hand edit may have left in any shape:
@@ -89,7 +144,7 @@ export function parseLayout(stored: unknown): PaneLayout {
     split: typeof split === 'number' && Number.isFinite(split) ? clampSplit(split) : EVEN_SPLIT,
     order: (Array.isArray(order) ? order : []).filter(isIndex),
     weights: (Array.isArray(weights) ? weights : []).map((weight) => (
-      typeof weight === 'number' && Number.isFinite(weight) && weight >= MIN_WEIGHT ? weight : null
+      typeof weight === 'number' && Number.isFinite(weight) && weight >= MIN_WEIGHT && weight <= MAX_WEIGHT ? weight : null
     )),
   };
 }

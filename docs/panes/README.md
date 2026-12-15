@@ -66,17 +66,23 @@ Ctrl+H; a mac copies and pastes with Cmd as anywhere.
 
 The panes are laid out by mouse or by key, and the layout comes back after a
 restart (panes-decision-4). Drag the line between main and the worker list to
-make main wider or narrower, or press the grow and shrink keys (Alt+= and
-Alt+-) in main. Drag the line along a worker's foot, the one between it and the
-worker below, to trade height with that worker, or press the same keys in the worker: a worker grows
-against the next open one below, or the one above at the bottom of the list. Neither column goes
-under a fifth of the page, and no worker under a quarter of an even share. Drag a worker by the grip
-in its top right corner, beside the fold and close buttons, to another place in the list (a blue
-line says where it will land), or press Alt+Shift+K and Alt+Shift+J to move it up or down a place.
-Main always keeps the left column. Taking hold of a worker's grip or edge puts the keyboard in it
-first, the way a click on a row selects it. The focus keys and the up and down keys follow the list
-as it is drawn, and a new worker opens at the bottom of it. The manager page's layout lasts until
-the app quits: no session page holds it.
+make main wider or narrower, or press the grow and shrink keys (Alt+= and Alt+-)
+in main. Drag the line along a worker's foot, the one between it and the worker
+below, to trade height with that worker, or press the same keys in the worker: a
+worker grows against the next open one below, or the one above at the bottom of
+the list. A line with no open worker under it takes no hold. Neither column goes
+under a fifth of the page, and no worker under a quarter of an even share. The
+workers left open fill the list between them when one folds or closes. Drag a
+worker by the grip in its top right corner, beside the fold and close buttons,
+to another place in the list (a blue line says where it will land), or press
+Alt+Shift+K and Alt+Shift+J to move it up or down a place. Escape, or the window
+losing focus, gives up a drag and leaves everything where it was. Main always
+keeps the left column. Taking hold of a worker's grip or edge puts the keyboard
+in it first, the way a click on a row selects it. The focus keys and the up and
+down keys follow the list as it is drawn, and a new worker opens at the bottom
+of it. A worker that did not come back after a restart takes its place and
+height with it. The manager page's layout lasts until the app quits, and starts
+even on a host change: no session page holds it.
 
 One of them at a time can be zoomed to fill the page and put back; while one is
 zoomed the pane holding the keyboard is the one you see, so moving between panes
@@ -138,8 +144,12 @@ scope, so a dev server an agent detached there ends with the pane.
 Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
 - Layout: `pane-arrangement.ts` (the split, the order and the heights, and
-  their parse out of `session.json`) and `pane-arrangement-view.ts` (the drag
-  handles, the keys and the drawing, by CSS variables and flex `order`).
+  their parse out of `session.json`), `pane-arrangement-view.ts` (the drag
+  handles, the keys and the drawing, by CSS variables and flex `order`),
+  `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
+  `src/renderer/app/apply-layout.ts` (the layout put back at a restore). The
+  drop line is the board's `drop-marker.ts`, and `src/renderer/app/drop-row.ts`
+  says which row a pointer names, for both lists.
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the

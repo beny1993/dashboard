@@ -1,5 +1,6 @@
-// Which row a pointer names in a column: the row the dragged card would sit above, counted in the
-// column as it looks now. `dropCard` in board.ts takes it from here.
+// Which row a pointer names in a list: the row the dragged item would sit above, counted in the list
+// as it looks now. The board's columns (`dropCard` in board.ts takes it from here) and the worker list
+// (pane-arrangement.ts's moveTo) both ask it.
 //
 // A card is claimed from its middle downwards, so the bottom half of the last card is how you put
 // something at the end. Without that, a full column has no empty space left under it to aim at, and

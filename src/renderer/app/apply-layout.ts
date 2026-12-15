@@ -1,7 +1,8 @@
 import type { Session } from '../../shared/app/bridge';
-import { evenLayout } from '../../shared/panes/pane-arrangement';
+import { keepOpen } from '../../shared/panes/pane-arrangement';
 import { drawArrangement } from '../panes/pane-arrangement-view';
-import { fitPanes, showMode, type Page } from './page';
+import { fitPanes } from '../panes/pane';
+import { showMode, type Page } from './page';
 
 // Out of renderer.ts, which is at its 600-line ceiling: the restore's last step.
 // Each open project's view, focused pane and typed names, as the session has them. By path, not
@@ -18,8 +19,10 @@ export function applyLayout(pages: readonly Page[], session: Session): void {
     // Only the names you typed come back. A title dies with the program that set it, so a restored
     // pane says nothing until whatever starts in it speaks up.
     for (const pane of page.panes) pane.typedName = entry.names[pane.index] ?? pane.typedName;
-    page.layout = entry.layout ?? evenLayout();
+    // Only the workers open now keep a place and a height: one that did not come back, such as a plain
+    // shell gone with a reboot, would hand its height to the next pane given its number.
+    page.layout = keepOpen(entry.layout, page.panes.map((pane) => pane.index));
     drawArrangement(page);
-    fitPanes(page);
+    fitPanes(page.panes);
   }
 }

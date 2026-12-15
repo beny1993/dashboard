@@ -1,13 +1,15 @@
-import { dropRow } from './board-drag';
+import { dropRow } from '../app/drop-row';
 
 export type DropMarker = {
   clear(): void;
-  markSoon(list: HTMLElement, pointerY: number): void;
-  rowUnder(list: HTMLElement, pointerY: number): number;
+  markSoon(items: () => readonly Element[], pointerY: number): void;
+  rowUnder(items: readonly Element[], pointerY: number): number;
 };
 
-// The line a drag draws between two cards, and the measuring both it and the drop read. DOM only:
-// which gap a pointer names is decided in board-drag.ts, where a test can reach it.
+// The line a drag draws between two cards, or two workers, and the measuring both it and the drop read.
+// It is handed the items in the order they are drawn, which for the worker list is their flex order
+// rather than their place in the DOM. DOM only:
+// which gap a pointer names is decided in drop-row.ts, where a test can reach it.
 export function createDropMarker(): DropMarker {
   // The card carrying the line that says where a dragged card would land, and the frame that will draw
   // it. Held rather than searched for: a dragover fires on every mouse movement, and looking the marked
@@ -38,13 +40,13 @@ export function createDropMarker(): DropMarker {
   // milliseconds while the cursor sits still, and reading a column's rows reads the box of every card
   // in it — a whole layout each time, forced again by the class this then writes. The line can only be
   // painted once a frame, so measuring more often than that buys a stutter and nothing else.
-  function markSoon(list: HTMLElement, pointerY: number): void {
+  function markSoon(items: () => readonly Element[], pointerY: number): void {
     if (markFrame) return;
     markFrame = requestAnimationFrame(() => {
       markFrame = 0;
       clear();
-      const cards = list.children;
-      const row = rowUnder(list, pointerY);
+      const cards = items();
+      const row = rowUnder(cards, pointerY);
       // The end of the column is the one landing with no card above it to draw on, so the last card
       // carries the line under itself instead.
       const above = row < cards.length;
@@ -53,11 +55,11 @@ export function createDropMarker(): DropMarker {
     });
   }
 
-  // Which row of this column the pointer is naming. Measured here and decided in board-drag.ts, so the
+  // Which row of this column the pointer is naming. Measured here and decided in drop-row.ts, so the
   // rule about which gap a pointer is in is somewhere a test can reach — and asked in one place, so the
   // line you were shown and the row you get cannot be two different answers.
-  function rowUnder(list: HTMLElement, pointerY: number): number {
-    const midpoints = [...list.children].map((item) => {
+  function rowUnder(items: readonly Element[], pointerY: number): number {
+    const midpoints = items.map((item) => {
       const box = item.getBoundingClientRect();
       return box.top + box.height / 2;
     });

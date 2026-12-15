@@ -46,6 +46,8 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
   `window-zoom-actions.ts` (its rows)
+- Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
+  rows; what they change is in `docs/panes/README.md`)
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
   `list-section-actions.ts` (the queues and feedback sections' rows), `modes.ts`
 - Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,

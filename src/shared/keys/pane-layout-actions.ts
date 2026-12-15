@@ -11,13 +11,15 @@ export const PANE_LAYOUT_ACTIONS: ActionEntry[] = [
     group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-zoom' }, mac: 'Alt+F', other: 'Alt+F',
   },
-  // The twins of the mouse's layout gestures (pane-arrangement.ts). Alt+= and Alt+- grow and shrink
-  // the pane you are in: main's column wider or narrower, a worker taller or shorter against the one
-  // below it. Alt+Shift+K and J move a worker up and down the list, the vim keys Alt+K and J walk it
-  // by. The cost in the pane is whatever the shell does with those Esc sequences, as with Alt+Z.
+  // The twins of the mouse's layout gestures (pane-arrangement-view.ts). Alt+= and Alt+- grow and
+  // shrink the pane you are in: main's column wider or narrower, a worker taller or shorter against the
+  // open one below it, or the one above at the bottom of the list (resizePartner). Grow takes Shift too,
+  // so Alt and the key printed + grows, as Cmd+Plus zooms. Alt+Shift+K and J move a worker up and down
+  // the list, the vim keys Alt+K and J walk it by. The cost in the pane is whatever the shell does with
+  // those Esc sequences, as with Alt+Z.
   {
     name: 'terminal-grow', description: 'Grow this pane: main wider, a worker taller', group: 'terminals',
-    scope: 'terminals', action: { kind: 'terminal-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=',
+    scope: 'terminals', action: { kind: 'terminal-resize', step: 1 }, mac: 'Alt+=', other: 'Alt+=', shiftToo: true,
   },
   {
     name: 'terminal-shrink', description: 'Shrink this pane: main narrower, a worker shorter', group: 'terminals',

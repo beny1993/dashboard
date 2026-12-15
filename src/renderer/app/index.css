@@ -101,7 +101,7 @@ body *:not(.xterm, .xterm *) {
 
 /* The main session on the left, full height, and the workers in a list down the right. Each placed by
    column rather than auto-placed, so a zoomed pane leaving the flow below moves nothing else.
-   Each column is half, whatever is in it. A bare 1fr is minmax(auto, 1fr): it never shrinks below the
+   Each column keeps its share whatever is in it. A bare 1fr is minmax(auto, 1fr): it never shrinks below the
    min-content width of an item that leaves min-width at auto, which the worker column does. A worker
    zoomed to the whole view keeps its full-width terminal until the next fit, so on the way out of zoom
    its column would hold that width, squeeze the main pane (min-width: 0) to a sliver, and the fit would
@@ -167,18 +167,19 @@ body *:not(.xterm, .xterm *) {
 }
 
 .view-terminals.zoom .pane-resize,
-.view-terminals.zoom .pane-split {
+.view-terminals.zoom .pane-split,
+.view-terminals.zoom .pane-grip {
   display: none;
 }
 
 /* Where a worker dragged by its grip lands: above the one with the line on top, or last. Inset, since
    the list clips anything drawn outside its first and last boxes. */
 .workers > .pane.drop-above {
-  box-shadow: inset 0 3px 0 var(--blue);
+  box-shadow: inset 0 3px 0 var(--blue), var(--mark-shadow, 0 0 transparent);
 }
 
 .workers > .pane.drop-below {
-  box-shadow: inset 0 -3px 0 var(--blue);
+  box-shadow: inset 0 -3px 0 var(--blue), var(--mark-shadow, 0 0 transparent);
 }
 
 .pane-grip {
@@ -193,8 +194,9 @@ body *:not(.xterm, .xterm *) {
   cursor: pointer;
 }
 
-/* A folded bar keeps the line under it, but has no height to give. */
-.workers > .pane.folded .pane-resize {
+/* A folded bar, or a worker with no open one below, keeps the line under it but has no height to trade
+   (pane-arrangement-view.ts marks it). */
+.pane-resize.stuck {
   pointer-events: none;
 }
 
@@ -241,7 +243,7 @@ body *:not(.xterm, .xterm *) {
   color: var(--text);
 }
 
-.pane.folded .pane-controls .pane-grip + button {
+.pane.folded .pane-fold {
   transform: rotate(-90deg);
 }
 
@@ -665,13 +667,19 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* What a worker's hooks last said: waiting on a permission, or its turn over. Inside the box, so it
-   reads beside the focus outline rather than fighting it. */
+   reads beside the focus outline rather than fighting it.
+   The shadow is a variable too, so a worker that is a drop target keeps its edge under the blue line,
+   and :where keeps this rule under the drop line's. */
+.pane:where([data-mark]) {
+  box-shadow: var(--mark-shadow);
+}
+
 .pane[data-mark="blocked"] {
-  box-shadow: inset 0 0 0 1px var(--yellow);
+  --mark-shadow: inset 0 0 0 1px var(--yellow);
 }
 
 .pane[data-mark="done"] {
-  box-shadow: inset 0 0 0 1px var(--green);
+  --mark-shadow: inset 0 0 0 1px var(--green);
 }
 
 /* Zoom: the view is marked, and the pane holding the keyboard covers the whole of it, the worker list

@@ -61,8 +61,8 @@ export type WorktreeEntry = {
 // middle pane is unnamed. Only the names you typed are here — a title a program set is gone with the
 // program that set it, so a restored pane says nothing until something in it speaks up.
 // `layout` is where the terminals view's split sits, the workers' order and their heights
-// (pane-arrangement.ts); a file from before it was kept has none, which is the even layout.
-export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout?: PaneLayout };
+// (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
+export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.
