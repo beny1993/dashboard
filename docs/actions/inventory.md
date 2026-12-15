@@ -138,7 +138,7 @@ settings, and stays.
 | download | update.download, `actions/update/download.ts` | IPC `update:download` | no |
 | restart | update.restart, `actions/update/restart.ts` | IPC `update:restart` | no |
 | install | update.install, `actions/update/install.ts`; the swap and relaunch pinned in `bypasses.test.ts` | the quit question's answer (`app-window.ts`) | no |
-| terminals | update.terminals, `actions/update/terminals.ts` | IPC `update:terminals` (the dialog's row) | yes: the replace the pane host client starts by itself, at launch and once a host of another build holds no shell (`pane-host-client.ts`, panes-decision-3) |
+| terminals | update.terminals, `actions/update/terminals.ts` | IPC `update:terminals` (the dialog's row) | no: the client's own replace, at launch and once a host of another build holds no shell, is part of keeping its connection, as reaching and adopting the host are (`pane-host-client.ts`, panes-decision-3) |
 
 ### processes
 

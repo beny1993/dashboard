@@ -29,6 +29,12 @@ export const UPDATE_ROW_LABELS: Record<UpdateRow, string> = {
 // Enter by habit on a dialog opened to look for a release must not end every terminal.
 export const TERMINALS_CONFIRM = 'Enter again to end every terminal and running job and start them on this version';
 
+// Whether Enter on `row` only asks, given what the dialog says now: the terminals row asks unless its
+// question is still on the dialog, which a check's answer or a move off the row replaces.
+export function enterAsks(row: UpdateRow, said: string): boolean {
+  return row === 'terminals' && said !== TERMINALS_CONFIRM;
+}
+
 // The rows the dialog walks: what can be done from here, and the notes once there is a release.
 export function updateRows(view: UpdateView): UpdateRow[] {
   const terminals: UpdateRow[] = view.olderTerminals === true ? ['terminals'] : [];

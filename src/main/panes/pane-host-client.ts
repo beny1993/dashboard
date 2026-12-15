@@ -4,7 +4,7 @@ import net from 'node:net';
 import { hostProof, line, lineReader, paneOfKey, type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
 import { spawnShell, type PaneShell, type ShellExit } from './pane-shell';
 import { attempt, reachHost, stopsAnswering } from './host-socket';
-import { hostBuildVerdict } from './host-build';
+import { hostBuildVerdict, type HostBuildVerdict } from './host-build';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
 
 // The app's half of the pane host: the shells main asks for, run in the host when there is one and in
@@ -108,15 +108,16 @@ export function paneHost(options: {
     changed();
   }
 
+  // The connected host weighed against this build (host-build.ts); null with no host or no build.
+  const verdict = (): HostBuildVerdict | null => (connection === null || options.build === undefined ? null : hostBuildVerdict(options.build, hostBuild, liveKeys().length));
   // Connected to a host that said another build than this app's, or none.
-  const runsOlder = (): boolean => connection !== null && options.build !== undefined && hostBuild !== options.build;
+  const runsOlder = (): boolean => verdict() !== null && verdict() !== 'adopt';
 
   // A host of another build is replaced whenever it holds no shell: at launch, and once the last shell
   // it held has ended or a spawn in it failed (panes-decision-3). Only the app can decide it, since a
   // host exits only once no app is connected, and an older one runs its own idle rule.
   async function replaceIfEmpty(): Promise<void> {
-    if (!runsOlder() || options.build === undefined || holding || replacing !== null) return;
-    if (hostBuildVerdict(options.build, hostBuild, liveKeys().length) !== 'replace') return;
+    if (holding || replacing !== null || verdict() !== 'replace') return;
     const result = await replaceHost();
     if (result.outcome !== 'replaced') selfReplaceFailed = true;
   }
@@ -150,14 +151,17 @@ export function paneHost(options: {
     const open = connection;
     if (open === null || options.socket === null) return { outcome: 'no-host' };
     holding = true;
-    for (const key of liveKeys()) open.write(line({ type: 'kill', key }));
-    for (const { unit } of kept) if (unit !== undefined) options.stopScope?.(unit);
-    dropConnection(HOST_REPLACED);
-    open.end();
-    changed();
-    await stopsAnswering(options.socket, options.connectTries);
-    await connect();
-    holding = false;
+    try {
+      for (const key of liveKeys()) open.write(line({ type: 'kill', key }));
+      for (const { unit } of kept) if (unit !== undefined) options.stopScope?.(unit);
+      dropConnection(HOST_REPLACED);
+      open.end();
+      changed();
+      await stopsAnswering(options.socket, options.connectTries);
+      await connect();
+    } finally {
+      holding = false;
+    }
     const waiting = held;
     held = [];
     if (connection === null) dropConnection(NO_HOST);

@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex } from '../../shared/app/clamp-index';
-import { TERMINALS_CONFIRM, UPDATE_ROW_LABELS, updateFooter, updateNotice, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
+import { TERMINALS_CONFIRM, UPDATE_ROW_LABELS, enterAsks, updateFooter, updateNotice, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
 import { failureText } from '../../shared/errors/failure';
 import { labelled } from './icons';
 import { answerKeys, openOverlay, searchRowElement } from './overlay';
@@ -57,15 +57,8 @@ export function openUpdates(bridge: DashboardBridge, report: (message: string) =
       say('refused' in answer ? answer.refused : '');
     }
 
-    // The terminals row asked once, and a second Enter on it does it. Moving off it asks again.
-    let confirming = false;
-
     function choose(row: UpdateRow): void {
-      if (row === 'terminals' && !confirming) {
-        confirming = true;
-        return say(TERMINALS_CONFIRM);
-      }
-      confirming = false;
+      if (enterAsks(row, message)) return say(TERMINALS_CONFIRM);
       if (row === 'whats-new' && current.kind !== 'none') return close(openReleaseNotes(bridge, current.release));
       const request = row === 'update' ? bridge.downloadUpdate() : row === 'terminals' ? bridge.replaceTerminals() : bridge.restartToUpdate();
       say('');
@@ -116,7 +109,7 @@ export function openUpdates(bridge: DashboardBridge, report: (message: string) =
       const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
       if (step === 0) return;
       event.preventDefault();
-      confirming = false;
+      if (message === TERMINALS_CONFIRM) message = '';
       selected = clampIndex(selected + step, rows.length - 1);
       render();
     });
