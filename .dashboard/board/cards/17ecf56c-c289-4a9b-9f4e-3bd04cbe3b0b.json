@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T11:37:37.868Z",
-  "updatedAt": "2026-12-15T19:14:29.703Z",
+  "updatedAt": "2026-12-15T19:15:18.060Z",
   "branch": "a-worker-pane-is-named-for-the-task-main-ga",
   "pullRequest": 638,
   "comments": [
@@ -27,6 +27,10 @@
     },
     {
       "at": "2026-12-15T19:14:29.672Z",
+      "body": "Pull request #638 merged: Name a worker pane for the task main gave it https://github.com/naeemba/dashboard/pull/638"
+    },
+    {
+      "at": "2026-12-15T19:15:18.018Z",
       "body": "Pull request #638 merged: Name a worker pane for the task main gave it https://github.com/naeemba/dashboard/pull/638"
     }
   ],
