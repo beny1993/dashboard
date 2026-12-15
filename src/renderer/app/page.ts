@@ -626,6 +626,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       discardPane(terminalId(page.slot, pane.index), pane);
     }
     forgetClosed(page, open);
+    // A worker closed at the bottom leaves the one above it last, whose edge goes.
+    drawArrangement(page);
     for (const index of open) if (!page.panes.some((pane) => pane.index === index)) addPane(page, index);
     if (!page.panes.some((pane) => pane.index === page.focused)) page.focused = MAIN_INDEX;
     if (lostFocus) focusTerminals(page);

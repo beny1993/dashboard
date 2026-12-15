@@ -131,32 +131,41 @@ body *:not(.xterm, .xterm *) {
 /* The right column, the worker list: three to a screen, one or two workers share the height between
    them, and a fourth starts the scroll. It is not positioned, so a zoomed worker escapes it to cover
    the whole view. Each worker's height is its --weight of an even share, which the edge along its foot
-   trades with the worker below; its place in the list is its flex order. */
+   trades with the worker below; its place in the list is its flex order.
+   No gap between workers: the line between two is the upper one's edge, 4px like the line beside main,
+   so the line you see is the line you drag. A gap the edge sat above was a line that did nothing. */
 .workers {
   grid-column: 3;
   display: flex;
   flex-direction: column;
-  gap: 2px;
   min-height: 0;
   overflow-y: auto;
 }
 
 .workers > .pane {
   position: relative;
-  flex: var(--weight, 1) 0 calc((100% - 4px) / 3 * var(--weight, 1));
+  box-sizing: border-box;
+  flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1));
 }
 
+/* Room at the foot for the edge, so the terminal and the screen end above it. */
+.workers > .pane:has(> .pane-resize:not([hidden])) {
+  padding-bottom: 8px;
+}
+
+/* The 4px line at the bottom is the one drawn between workers; the 4px above it widens what the
+   pointer can take hold of. */
 .pane-resize {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   z-index: 2;
-  height: 5px;
+  height: 8px;
+  box-shadow: inset 0 -4px 0 var(--surface-sunken);
   cursor: row-resize;
 }
 
-.workers > .pane.folded .pane-resize,
 .view-terminals.zoom .pane-resize,
 .view-terminals.zoom .pane-split {
   display: none;
@@ -179,8 +188,14 @@ body *:not(.xterm, .xterm *) {
 /* A worker folded to its name: one bar, its terminal hidden, and its room shared by the workers left
    open, which grow into it. A click on the bar opens it again. */
 .workers > .pane.folded {
+  box-sizing: content-box;
   flex: 0 0 26px;
   cursor: pointer;
+}
+
+/* A folded bar keeps the line under it, but has no height to give. */
+.workers > .pane.folded .pane-resize {
+  pointer-events: none;
 }
 
 .workers > .pane.folded .xterm {
