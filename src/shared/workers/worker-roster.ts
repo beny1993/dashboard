@@ -78,7 +78,7 @@ export type DispatchedWorker = {
   // The project whose page the pane is on, and the worker's session name.
   project: string;
   name: string;
-  // The first words of the prompt it was given.
+  // The name main gave its pane (terminals.ts's startName), else the first words of its prompt.
   about: string;
   status: WorkerStatus;
   // What the row says in place of the status: what a paused worker waits on, as waitingText says it,

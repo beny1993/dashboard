@@ -33,9 +33,9 @@ panes is running something, as the close key is, and otherwise asks nothing.
 it is closed, and `pane list --all` lists the panes of every open project.
 
 A worker it starts runs in auto mode, ends by sending main a message, and says
-so on its pane either way: a yellow edge while it waits on a permission, which
+so on its pane either way: a yellow frame while it waits on a permission, which
 rings like a bell and raises a notification, and a green one when its turn is
-over. Going to the pane clears the edge, and so does the worker getting back to
+over. Going to the pane clears the colour, and so does the worker getting back to
 work. Main only runs a worker in, or closes, a pane it started, one it sent
 work, or one with nothing running in it. Main's own `pr land`, or its move of
 the card into Done or Cancelled, closes the worker's pane and says so on the
@@ -76,12 +76,14 @@ wrong place. When the pane is running a Claude Code agent the status bar also
 says what that agent has cost in tokens so far, read out of Claude Code's own
 logs on this machine — nothing is asked of any server.
 
-Each pane, and main, is drawn as its own framed box with a small gap between
-them, its name set into the top line at the left (`┌ fix the login · terminal 3
-───┐`). That row is all a terminal gives up for it. The frame and name of the pane
-with the keyboard are in the accent colour, the others dimmed; a worker that is
-waiting on you or done colours its frame yellow or green. A folded worker is its
-frame's top line alone.
+Each worker, and main, is drawn as its own framed box with a small gap between
+them, its name set into the top line at the left (`╭ fix the login · terminal 3
+───╮`), the line stopping either side of it (panes-decision-5). A terminal gives
+up that row and the frame's sides and bottom, 3px each. The editor fills its
+window unframed, as before. The frame and name of the pane with the keyboard
+are in the focus colour, the others dimmed; a worker that is waiting on you or
+done colours its frame yellow or green. A folded worker is its frame's top line
+alone, its fold and close buttons in the line.
 
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
@@ -98,8 +100,10 @@ title goes when the program that set it exits, so a pane waiting on Enter to
 restart is back to main's name, or its number when it has none. A long name is
 cut to what the line has room for. The name leads the label, `review: fix the
 login · terminal 3`, so a narrow frame keeps it; the number stays beside it,
-because the focus keys are numbered. The workers popup's rows lead with it the
-same way.
+because the focus keys are numbered (panes-decision-6). A workers popup row puts
+the project first, then the label: `api · fix the login · terminal 4`. A name
+loses its control and format characters (a bidi override would turn the number
+around) and keeps the joiners a word or an emoji needs.
 
 A pane that rings the terminal bell to ask for you puts a pulsing red dot on its
 project along the top, turns that name yellow, and raises a system notification

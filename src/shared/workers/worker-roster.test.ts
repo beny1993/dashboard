@@ -79,6 +79,11 @@ describe('worker roster', () => {
     expect(workerRows([worker('2:2', 'done'), paused], {}, 0).map((row) => row.detail)).toEqual(['waiting on 2 wakeups', 'done']);
   });
 
+  // A worker restored with no name has an empty about: the row reads by its number alone, never
+  // ` · terminal 4`.
+  it('names a row by its number alone when the worker has no name', () => {
+    expect(workerRows([{ ...worker('2:3', 'working'), about: '' }], {}, 0)[0].name).toBe('api · terminal 4');
+  });
 });
 
 describe('pane links', () => {

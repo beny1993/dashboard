@@ -58,22 +58,26 @@ const NAME_LIMIT = 40;
 // shrink below their text. A hundred-character title there pushes the right end off the window, and
 // the right end of the status bar is the part that says which pane is ringing. Cut once here, where
 // every name arrives, rather than in each of them.
+//
+// Every name is a label only, never read back as an instruction, so it is made safe to print as one: a
+// single line with no tabs or control characters (`pane list` is tab separated), and no format
+// characters (a bidi override in a program's title turns the rest of the frame and the status bar
+// around). Format characters are deleted rather than spaced, and the joiners kept: Persian writes a
+// zero-width non-joiner inside a word, and an emoji family is held together by joiners.
 export function paneName(pane: { typedName?: string; taskName?: string; title?: string }): string | undefined {
-  return cutName(pane.typedName?.trim() || pane.taskName?.trim() || pane.title?.trim() || undefined);
-}
-
-function cutName(name: string | undefined): string | undefined {
+  const name = cleanName(pane.typedName) || cleanName(pane.taskName) || cleanName(pane.title) || undefined;
   if (name === undefined || name.length <= NAME_LIMIT) return name;
   return `${[...name].slice(0, NAME_LIMIT - 1).join('').trimEnd()}…`;
 }
 
+function cleanName(text: string | null | undefined): string | undefined {
+  return text?.replace(/[\s\p{Cc}]+/gu, ' ').replace(/(?![\u200C\u200D])\p{Cf}/gu, '').trim();
+}
+
 // The name main gives a pane it starts work in: a card's title, `pane start --name`, or the first words
-// of its prompt. A label only, never read back as an instruction, so it is made safe to print as one:
-// a single line with no tabs, control or format characters (`pane list` is tab separated, and a bidi
-// override would turn the rest of the status bar around), cut like any name.
-// Undefined for nothing to say.
+// of its prompt, made a name like any other (paneName). Undefined for nothing to say.
 export function paneTaskLabel(text: string | null | undefined): string | undefined {
-  return cutName(text?.replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim() || undefined);
+  return paneName({ taskName: text ?? undefined });
 }
 
 const ABOUT_WORDS = 8;
@@ -90,10 +94,11 @@ export function cardPaneName(card: { title: string; reviewing: boolean }): strin
   return card.reviewing ? `review: ${card.title}` : card.title;
 }
 
-// A `pane start` or `pane run`: its --name, else its card's, else what its prompt's first line is about.
-// The first line only: what the app adds to a prompt (a worktree's neighbours) follows it.
-export function startName(typed: string | undefined, card: { title: string; reviewing: boolean } | undefined, prompt: string): string {
-  return typed ?? (card === undefined ? undefined : cardPaneName(card)) ?? workerAbout(prompt.trim().split('\n')[0]);
+// A `pane start` or `pane run`: its --name, else its card's title (a start works the card, never reviews
+// it), else what its prompt's first line is about. The first line only: what the app adds to a prompt
+// (a worktree's neighbours) follows it.
+export function startName(typed: string | undefined, cardTitle: string | undefined, prompt: string): string {
+  return typed ?? cardTitle ?? workerAbout(prompt.trim().split('\n')[0]);
 }
 
 // The branch a pane is on, or undefined when it is on the project's own checkout. Kept beside

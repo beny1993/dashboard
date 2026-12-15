@@ -191,10 +191,22 @@ export function toggleFold(page: Page, index: number): void {
   }
 }
 
-// The name set into the top of the pane's frame (index.css's .pane::before), written again by every
-// change of what the pane is called: a title, main's name for it, a name you typed.
-export function relabel(pane: Pane): void {
-  pane.element.dataset.label = paneLabel(pane.index, undefined, paneName(pane));
+// The row a worker's or main's name is set into, the top line of its frame drawn either side of it
+// (index.css's .pane-name). The editor has none: it fills the window unframed.
+function nameRow(label: string): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'pane-name';
+  const name = document.createElement('span');
+  name.textContent = label;
+  row.append(name);
+  return row;
+}
+
+// The name in the pane's frame, written again by every change of what the pane is called: a title,
+// main's name for it, a name you typed.
+function relabel(pane: Pane): void {
+  const name = pane.element.querySelector(':scope > .pane-name > span');
+  if (name) name.textContent = paneLabel(pane.index, undefined, paneName(pane));
 }
 
 // A program's title for the pane, set or cleared, and the frame's name with it. Says whether the name moved.
@@ -455,7 +467,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       index, element: container, terminal, fit, exited: false, bell: 'quiet', lastPrintedAt: 0, printWidths: widths,
       flow: writeFlow((paused) => (paused ? options.bridge.pauseOutput(id) : options.bridge.resumeOutput(id))),
     };
-    relabel(pane);
+    // Named for its number until something calls it more (relabel).
+    if (index !== EDITOR_INDEX) container.append(nameRow(paneLabel(index)));
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
@@ -723,8 +736,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     const main = document.createElement('div');
     main.className = 'main-chat';
     // Framed and named like the panes beside it (index.css's frame).
-    main.dataset.label = paneLabel(MAIN_INDEX);
-    main.append(chat.element);
+    main.append(nameRow(paneLabel(MAIN_INDEX)), chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
     view.prepend(main);
     chatsBySlot.set(slot, chat);

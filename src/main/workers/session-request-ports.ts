@@ -88,7 +88,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       } else {
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
-      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry === undefined ? undefined : { ...entry, reviewing: false }, prompt) });
+      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt) });
     },
     close: (id) => pane.close.call({ id }),
     modelOf: pane.modelOf,

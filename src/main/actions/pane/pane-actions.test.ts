@@ -5,7 +5,7 @@ import type { PaneDispatchInput } from './dispatch';
 import type { ScreenBack } from './restore';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import { screenKey } from '../../../shared/workers/screen-key';
-import type { ChatPreferences } from '../../../shared/app/bridge';
+import type { ChatPreferences, WorktreeEntry } from '../../../shared/app/bridge';
 
 const RUN: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api', prompt: 'research the cache',
@@ -16,8 +16,8 @@ const RUN: PaneDispatchInput = {
 const replacing = () => new Map([['2:3', 'pane-api-3-old.scope']]);
 
 // `units` is each pane's scope as main holds it; a spawn hands the pane the next one in `spawned`.
-function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [], screen = true }: {
-  screensBack?: ScreenBack[]; screen?: boolean;
+function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [], screen = true, worktrees = [], panesBeforeLaunch = new Map() }: {
+  screensBack?: ScreenBack[]; screen?: boolean; worktrees?: WorktreeEntry[]; panesBeforeLaunch?: Map<string, number>;
   startScreen?: () => void; units?: Map<string, string>; spawned?: string[]; stopScope?: (unit: string) => Promise<void>;
 } = {}) {
   const mainsWorkers = new Map<string, string>();
@@ -34,7 +34,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     project: () => undefined, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
     endClaim: () => undefined, changed: () => { changes += 1; }, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
-    screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
+    screensBack: () => screensBack, worktrees: () => worktrees, panesBeforeLaunch, realPath: (folder) => folder,
     givePane: () => undefined,
     // A screen's models under its own key, a terminal worker's under its page's main's slot.
     modelsUnder(key) {
@@ -98,6 +98,21 @@ describe('paneActions', () => {
     await dispatch.call({ ...RUN, name: 'Fix the login' });
     await dispatch.call(RUN);
     expect(nameOf('2:3')).toBeUndefined();
+  });
+
+  // A card's screen comes back without a dispatch, so the restore names it for its card itself.
+  it('names a card\'s screen that comes back after a restart, and skips a title that cleans to nothing', async () => {
+    const card = (cardId: string, title: string, index: number): WorktreeEntry => ({
+      cardId, title, projectPath: '/work/api', branch: cardId, worktreePath: `/work/api.worktrees/${cardId}`, pane: index, startedAt: '', reviewing: false,
+    });
+    const back = (index: number, cardId: string) => ({ index, directory: `/work/api.worktrees/${cardId}`, session: 's', dispatcherPath: null });
+    const { restore, names } = wired({
+      worktrees: [card('c1', 'Fix login', 4), card('c2', '\u200B', 5)],
+      panesBeforeLaunch: new Map([['c1', 4], ['c2', 5]]),
+      screensBack: [back(4, 'c1'), back(5, 'c2')],
+    });
+    await restore.call({ slot: 2, projectPath: '/work/api' });
+    expect(names()).toStrictEqual({ '2:4': 'Fix login' });
   });
 
   it('forgets the name when the pane is dropped', async () => {

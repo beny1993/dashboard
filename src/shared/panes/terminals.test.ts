@@ -58,7 +58,7 @@ describe('paneName', () => {
   });
 
   // Clearing the name is how you go back to following the title, so an empty name is no name rather
-  // than a pane labelled `terminal 3 · `. Same for a title, which a program can set to nothing at all.
+  // than a pane labelled ` · terminal 3`. Same for a title, which a program can set to nothing at all.
   it('ignores a name or a title that is blank', () => {
     expect(paneName({ typedName: '', title: 'npm test' })).toBe('npm test');
     expect(paneName({ typedName: '   ', title: '' })).toBeUndefined();
@@ -101,12 +101,24 @@ describe('paneName, with the name main gave the pane', () => {
     expect(paneName({ typedName: 'mine', taskName: 'Fix the login' })).toBe('mine');
     expect(paneName({ taskName: '  ', title: 'npm test' })).toBe('npm test');
   });
+
+  // A program's title is drawn at the front of the frame and the status bar, so a bidi override in it
+  // would turn the pane's number around too.
+  it('cleans a program\'s title the way it cleans main\'s name', () => {
+    expect(paneName({ title: '\u202Ebuild\u0007' })).toBe('build');
+  });
 });
 
 describe('paneTaskLabel', () => {
   it('is one line with no tabs, so it prints as a label and a pane list column', () => {
     expect(paneTaskLabel('Fix\tthe\nlogin\u0007  page ')).toBe('Fix the login page');
     expect(paneTaskLabel('fix \u202Enigol\u200B')).toBe('fix nigol');
+  });
+
+  // Deleted, not spaced, and the joiners kept: Persian writes a non-joiner inside a word.
+  it('keeps a word whole across a joiner or a deleted format character', () => {
+    expect(paneTaskLabel('می\u200Cخواهم')).toBe('می\u200Cخواهم');
+    expect(paneTaskLabel('auto\u00ADmatic')).toBe('automatic');
   });
 
   it('is cut like any name', () => {
@@ -220,13 +232,10 @@ describe('workerAbout', () => {
   });
 });
 
-const LOGIN = { title: 'Fix login', reviewing: false };
-
 describe('startName', () => {
   it('is the typed name, else the card\'s title, else the prompt\'s first line', () => {
-    expect(startName('cache study', LOGIN, 'go')).toBe('cache study');
-    expect(startName(undefined, LOGIN, 'go')).toBe('Fix login');
-    expect(startName(undefined, { ...LOGIN, reviewing: true }, 'go')).toBe('review: Fix login');
+    expect(startName('cache study', 'Fix login', 'go')).toBe('cache study');
+    expect(startName(undefined, 'Fix login', 'go')).toBe('Fix login');
     // What the app adds after the prompt (a worktree's neighbours) is no part of its name.
     expect(startName(undefined, undefined, 'fix the test\n\nOther workers in worktrees')).toBe('fix the test');
   });

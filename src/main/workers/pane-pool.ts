@@ -4,7 +4,7 @@ import { baseName } from '../../shared/app/base-name';
 import { cardById, isColumnNamed, selectionOf, type Board } from '../../shared/board/board';
 import { columnEntry } from '../../shared/board/column-entry';
 import { isPaused, pausedOnlyOnCi, type StopWaiting } from '../../shared/workers/worker-roster';
-import { workerAbout } from '../../shared/panes/terminals';
+import { paneTaskLabel, workerAbout } from '../../shared/panes/terminals';
 import { isRecord } from '../../shared/app/is-record';
 import { isPaneKindOrNull } from '../../shared/panes/pane-kind';
 import { workerChoiceOf, type WorkerChoice } from '../../shared/workers/worker-choice';
@@ -301,7 +301,7 @@ export function ordinal(position: number): string {
 export function entryTitle(entry: QueueEntry): string {
   if (entry.work.kind === 'ship') return entry.work.title;
   if (entry.work.kind === 'review') return `review of card ${entry.cardId}`;
-  return entry.work.name ?? workerAbout(entry.work.prompt);
+  return paneTaskLabel(entry.work.name) ?? workerAbout(entry.work.prompt);
 }
 
 // What the entry is, as `pane queue` and the workers popup list it.

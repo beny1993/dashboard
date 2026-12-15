@@ -118,6 +118,8 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['start', '--name', ' cache study ', 'research the cache'])).toMatchObject({ ok: true, command: { name: 'cache study', prompt: 'research the cache' } });
     expect(parseSessionCommand(['run', '2:3', 'go'])).not.toHaveProperty('command.name');
     expect(parseSessionCommand(['run', '2:3', '--name= ', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('--name') });
+    // Not blank, but nothing a label can print: a bell, a zero-width space.
+    for (const name of ['\u0007', '\u200B']) expect(parseSessionCommand(['run', '2:3', `--name=${name}`, 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('--name') });
   });
 
   // The editor is numbered below the terminals, and nothing here is for it.
