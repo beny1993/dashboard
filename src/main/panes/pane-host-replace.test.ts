@@ -6,6 +6,7 @@ import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
 import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
+import { until } from '../testing/until';
 
 // A pane host of another build (panes-decision-3), over a real socket: the old host is a server given
 // another build stamp, or none, and the app's launch starts this build's.
@@ -142,9 +143,8 @@ describe('a pane host of another build', () => {
     let ended = false;
     shell.onExit(() => { ended = true; });
     expect(await replacing).toEqual({ outcome: 'replaced' });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => shell.pid === 100);
     expect(ended).toBe(false);
-    expect(shell.pid).toBe(100);
     expect(client.liveKeys()).toEqual([key]);
   });
 
@@ -158,7 +158,7 @@ describe('a pane host of another build', () => {
     const shell = client.spawn(request(paneKey('/project', 2)));
     const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
     expect(await replacing).toEqual({ outcome: 'no-host' });
-    expect(await exited).toMatchObject({ exitCode: 1, lost: 'no pane host came up after the replace, so the pane never started' });
+    expect(await exited).toMatchObject({ exitCode: 1, lost: 'no pane host came up again, so the pane never started' });
     expect(client.holds()).toBe(false);
     expect(client.runsOlderBuild()).toBe(false);
     expect(lost).toHaveLength(1);
@@ -248,12 +248,48 @@ describe('a pane host of another build', () => {
     const exited = new Promise<ShellExit>((resolve) => first.onExit(resolve));
     expect(await exited).toMatchObject({ exitCode: 127 });
     await reached;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await until(() => second.pid === 100);
     expect(launched).toBe(1);
-    expect(second.pid).toBe(100);
     expect(client.liveKeys()).toEqual([next]);
     expect(client.holds()).toBe(true);
     expect(lost).toEqual([]);
+  });
+
+  it('stops once the last shell beside a spawn that failed in it has ended', async () => {
+    const socketPath = socketOf();
+    const kept = paneKey('/project', 1);
+    const failing = paneKey('/project', 2);
+    const after = paneKey('/project', 3);
+    startHost(socketPath, 'new', [kept], false, [failing, after]);
+    let launched = 0;
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: (message) => lost.push(message) });
+    await client.ready;
+    const first = client.spawn(request(failing));
+    expect(await new Promise<ShellExit>((resolve) => first.onExit(resolve))).toMatchObject({ exitCode: 127 });
+    expect(launched).toBe(0);
+    const reached = told(client);
+    client.killKept(kept);
+    await reached;
+    expect(launched).toBe(1);
+    const next = client.spawn(request(after));
+    await until(() => next.pid === 100);
+    expect(lost).toEqual([]);
+  });
+
+  it('sends a kill made before the stopped host answered the spawn to the next, after that spawn', async () => {
+    const socketPath = socketOf();
+    const failing = paneKey('/project', 1);
+    const next = paneKey('/project', 2);
+    startHost(socketPath, 'new', [], false, [failing]);
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => startHost(socketPath, 'new'), lost: () => undefined });
+    await client.ready;
+    client.spawn(request(failing));
+    const second = client.spawn(request(next));
+    second.kill();
+    const exited = new Promise<ShellExit>((resolve) => second.onExit(resolve));
+    expect(await exited).toMatchObject({ exitCode: 0 });
+    expect(client.liveKeys()).toEqual([]);
   });
 
   it('is not said when no host answered at all', async () => {

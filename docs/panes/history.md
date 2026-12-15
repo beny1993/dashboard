@@ -54,4 +54,4 @@ One line per merged change: date and why.
 - 2026-12-15 — A pane host of another build is replaced whenever it holds no shells, and flagged
   on the status bar with a row to replace it while it does (panes-decision-3): a kept 2.72 host ran
   its old node-pty under 2.74 and every new terminal ended with 127. A host of any build stops
-  itself once a spawn in it fails while it holds no shell, and the app starts a new one
+  itself once it holds no shell after a spawn in it failed, and the app starts a new one

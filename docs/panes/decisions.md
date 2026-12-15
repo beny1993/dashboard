@@ -162,15 +162,16 @@ say "another version". `hostBuildVerdict` in `host-build.ts` decides:
 
 - Same build: adopted, as before. Two builds of one commit share a stamp, so
   a rebuild that changed only node-pty is adopted too. Such a host, or one
-  whose spawns fail for a reason a fresh one would not hit, stops itself once a
-  spawn in it fails while it holds no shell (`hostLeaves` in
-  `pane-host-server.ts`), after its 127 has reached the app. The app reaches
-  the host again, which starts this build's, rather than running its shells
-  itself, and sends it the spawns the old one had not answered. The failed one
-  is not among them, so a shell that cannot start anywhere costs one host each
-  time. Only a close whose last word was a 127 is read so: any other close is
-  a crash and stays lost, or a host that crashes on connecting would be
-  launched forever.
+  whose spawns fail for a reason a fresh one would not hit, stops itself once
+  it holds no shell after a spawn in it has failed on this connection, its
+  last shell ending later included (`hostLeaves` in `pane-host-server.ts`),
+  after that exit has reached the app. The app reaches the host again, which
+  starts this build's, rather than running its shells itself, and sends it the
+  spawns the old one had not answered, each with what was sent for it since (a
+  kill, a resize). The failed one is not among them, so a shell that cannot
+  start anywhere costs one host each time. Only a close after a 127 on that
+  connection, with no shell left, is read so: any other close is a crash and
+  stays lost, or a host that crashes on connecting would be launched forever.
 - Another build holding no shells: replaced quietly, at launch before `ready`
   settles, and again whenever the last shell it held ends or a spawn in it
   fails while it holds none. Nothing is lost, and the person never has to stop

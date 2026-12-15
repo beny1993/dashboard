@@ -13,9 +13,9 @@ type Entry = { shell: PaneShell; request: SpawnRequest; copy: PaneScreenCopy; fo
 type Sender = (message: FromHost, sent?: () => void) => void;
 
 // Whether the host has no reason left to run (panes-decision-3): it holds no shell, and either no app is
-// connected to keep it for, or a spawn in it has just failed. A host whose spawns fail may run a
-// node-pty or an environment a fresh one would not, and nothing is lost by its going; the app reaches
-// it again, which starts this build's.
+// connected to keep it for, or a spawn in it has failed since that app connected. A host whose spawns
+// fail may run a node-pty or an environment a fresh one would not, and nothing is lost by its going;
+// the app reaches it again, which starts this build's.
 export function hostLeaves(shells: number, connected: boolean, spawnFailed: boolean): boolean {
   return shells === 0 && (!connected || spawnFailed);
 }
@@ -26,6 +26,21 @@ export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
   let send: Sender | null = null;
   // Set once a failed spawn has decided the host goes: what arrives after is for the host after it.
   let leaving = false;
+  // A spawn has failed since the app connected: the host goes once it holds no shell, the last one
+  // ending after the failure included. Per connection, as the app reads it (pane-host-client.ts's
+  // leftEmpty), so a host that goes is never taken for a crash.
+  let failed = false;
+
+  // A shell's exit, or a spawn's 127, told to the app; the host goes after it once it has no reason
+  // left to run.
+  function ended(exit: FromHost): void {
+    leaving = hostLeaves(entries.size, send !== null, failed);
+    if (send === null) {
+      if (leaving) idle();
+      return;
+    }
+    send(exit, leaving ? idle : undefined);
+  }
 
   function start(request: SpawnRequest): void {
     // A spawn for a key that is still running replaces it. The app kills a pane's shell before it
@@ -44,9 +59,8 @@ export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
     } catch (error: unknown) {
       // The same exit a shell that could not be found gives, as the app answered it before the host,
       // with the spawn's own error, which the app logs as why the pane never started.
-      const exit: FromHost = { type: 'exit', key: request.key, code: 127, unstarted: failureText(error) };
-      leaving = hostLeaves(entries.size, send !== null, true);
-      send?.(exit, leaving ? idle : undefined);
+      failed = true;
+      ended({ type: 'exit', key: request.key, code: 127, unstarted: failureText(error) });
       return;
     }
     const entry: Entry = { shell, request, copy: paneScreenCopy(() => shell), foreground: '' };
@@ -60,8 +74,7 @@ export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
     shell.onExit(({ exitCode, signal }) => {
       if (entries.get(request.key) !== entry) return;
       entries.delete(request.key);
-      send?.({ type: 'exit', key: request.key, code: exitCode, signal });
-      if (hostLeaves(entries.size, send !== null, false)) idle();
+      ended({ type: 'exit', key: request.key, code: exitCode, signal });
     });
   }
 
@@ -69,6 +82,7 @@ export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
     // An app arriving is told every shell still running, then hears everything after.
     connect(sender: Sender, proof?: string): void {
       send = sender;
+      failed = false;
       const panes: Survivor[] = [...entries].map(([key, { shell, request, copy }]) => ({
         key, pid: shell.pid, file: request.file, args: request.args, cwd: request.cwd,
         cols: shell.cols, rows: shell.rows, foreground: foregroundName(shell) ?? '', screen: copy.replay(),
