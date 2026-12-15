@@ -62,3 +62,5 @@ One line per merged change: date and why.
   frame is isolated, and a folded worker's buttons sit in its line: in see-through mode the line
   struck through every name, the frames drew over every dialog and a zoomed pane, and a folded
   worker's buttons were cut off. The editor is unframed again (panes-decision-5)
+- 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:
+  a root `postinstall` sets the spawn-helpers' exec bit that the install took off

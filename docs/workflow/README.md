@@ -32,19 +32,19 @@ order and what they read of the machine, `/proc` and `git worktree list`, tested
 as `board guard --jobs` the heavy-run guard of docs/jobs),
 `src/main/workflow/hook-answer.ts` (what the guards share, a hand-written bash reader,
 workflow-decision-19, tested beside it),
-`scripts/node-pty-built.mjs` and `scripts/no-running-app.mjs` (its rule in
-`scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a mac,
-Linux and Windows; `pnpm check` (its summary and reasons in
-`scripts/check.mjs` and its coverage line in `scripts/coverage.mjs`, each tested beside it, run by
-`scripts/check-step.mjs`; workflow-decision-13) and the markdown half of `pnpm lint`, run by
-`scripts/markdown-step.mjs`: the width (`scripts/markdown-width.mjs`, tested beside it;
-workflow-decision-11), whose failure line names `node scripts/markdown-step.mjs --fix <file>`, which
-refills each paragraph from its first line over 100 columns on, code spans whole, and leaves code,
-headings, tables, URLs, HTML and each list item's marker where they are, and leaves a paragraph as
-it was when its refill would render differently (checked with `marked`); `pnpm lint --fix` runs it
-on every file. Then the docs ids (`scripts/docs-ids.mjs`, tested beside it), which refuses a heading
-id that heads a second entry in its file and an id left as `<feature>-<kind>-next`; `CLAUDE.md`
-carries each rule a check does not hold in one line and points at its id here (workflow-decision-8).
+`scripts/node-pty-built.mjs`, `scripts/node-pty-exec-bit.mjs` and `scripts/no-running-app.mjs` (its
+rule in `scripts/running-app.mjs`, tested beside it), written in Node so the same hook runs on a
+mac, Linux and Windows; `pnpm check` (its summary and reasons in `scripts/check.mjs` and its
+coverage line in `scripts/coverage.mjs`, each tested beside it, run by `scripts/check-step.mjs`;
+workflow-decision-13) and the markdown half of `pnpm lint`, run by `scripts/markdown-step.mjs`: the
+width (`scripts/markdown-width.mjs`, tested beside it; workflow-decision-11), whose failure line
+names `node scripts/markdown-step.mjs --fix <file>`, which refills each paragraph from its first
+line over 100 columns on, code spans whole, and leaves code, headings, tables, URLs, HTML and each
+list item's marker where they are, and leaves a paragraph as it was when its refill would render
+differently (checked with `marked`); `pnpm lint --fix` runs it on every file. Then the docs ids
+(`scripts/docs-ids.mjs`, tested beside it), which refuses a heading id that heads a second entry in
+its file and an id left as `<feature>-<kind>-next`; `CLAUDE.md` carries each rule a check does not
+hold in one line and points at its id here (workflow-decision-8).
 
 `claude-md-audit.md` is the 2026-11-09 audit of every CLAUDE.md rule, global and this repo's: which
 stay, which a tool or hook should carry, and the cards that moved them.

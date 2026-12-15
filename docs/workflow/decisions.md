@@ -73,16 +73,23 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   loads node-pty from `app.asar.unpacked`, found no `spawn-helper` and no shell started in the
   installed mac app (panes README). It also sets the exec bit on the prebuilt mac `spawn-helper`s,
   which the 1.1.0 tarball ships as 0644. Drop it once a node-pty release fixes both.
-- `sideEffectsCache: false`: pnpm caches a package as its install script left it and restores that
-  copy, file modes included, without running the script again. A cached node-pty build stored under
-  the current patch's key had `spawn-helper` without its exec bit (which build wrote it is not
-  known), and pnpm kept restoring it at 0644: on 2026-12-15 the v2.75.0 release on Linux failed
-  `spawn-helper.test.ts`, `pnpm install --force` still gave 0644, and only
-  `--config.side-effects-cache=false` gave 0755; on a mac the same cache starts no shell
-  (`posix_spawnp failed`). CI never saw it, its store being fresh. The cost: node-pty's install
-  script runs on every install, about 2 s on Linux. `scripts/node-pty-built.mjs` does not chmod as a
-  belt: a cached build's files are hard links into the store, so a chmod there changes every
-  worktree's copy, and `spawn-helper.test.ts` already stops a release that lacks the bit.
+- A root `postinstall` (`scripts/node-pty-exec-bit.mjs`) sets the prebuilt mac `spawn-helper`s,
+  and `build/Release/spawn-helper` when there is one, to 0755 after every install. The patch alone
+  holds only for the first install: an install on top of an existing `node_modules` sets them back
+  to the tarball's 0644 without rewriting them (same inode, same mtime). Measured on 2026-12-15,
+  Linux, pnpm 10.33.3: `rm -rf node_modules/node-pty && pnpm install --frozen-lockfile` gave 0755,
+  a second install on top gave 0644; with the `postinstall`, three in a row all end at 0755. On a
+  mac a 0644 helper starts no shell (`posix_spawnp failed`), and `scripts/release.sh` installs on
+  top of an existing `node_modules`, so v2.75.0 and v2.75.1 both needed node-pty removed by hand.
+  CI never saw it, its install being the first. Drop it with the patch's mode hunks, once a
+  node-pty release ships the helpers at 0755.
+- `sideEffectsCache: false` keeps node-pty a private copy in each `node_modules`. With the cache on,
+  a fresh node-pty is restored from the store as hard links (link count 5 here, the store and other
+  checkouts), and the second install's reset to 0644 goes through them: one install on top of
+  another took the bit off the helpers in every checkout sharing them. With it off the files are
+  copies (link count 1), the reset reaches only that checkout, and its `postinstall` puts the bit
+  back. The cost: node-pty's install script runs on every install, about 2 s on Linux; an install
+  on top rebuilds node-pty with the cache on too, so only a fresh checkout pays it.
 
 ## workflow-decision-4: Releases build on GitHub Actions, unsigned, with no new dependency
 

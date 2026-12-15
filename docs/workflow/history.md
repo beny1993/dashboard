@@ -200,3 +200,6 @@ One line per merged change: date and why.
   own worktree
 - 2026-12-15 — `sideEffectsCache: false` in `pnpm-workspace.yaml`, after pnpm restored a cached
   node-pty build lacking the exec bit and the v2.75.0 release here failed `spawn-helper.test.ts`
+- 2026-12-15 — node-pty's spawn-helpers get their exec bit back after every install, from a root
+  `postinstall`: an install on top of another reset them to 0644, and v2.75.1 failed
+  `spawn-helper.test.ts` with the side-effects cache already off

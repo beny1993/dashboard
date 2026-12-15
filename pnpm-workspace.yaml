@@ -12,8 +12,8 @@ overrides:
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
 
-# A cached node-pty build, stored under the current patch, kept restoring spawn-helper at 0644
-# (workflow-decision-3).
+# Keeps node-pty a copy, not hard links into the store, so the second install's reset of
+# spawn-helper to 0644 reaches only this checkout and its postinstall fixes it (workflow-decision-3).
 sideEffectsCache: false
 
 onlyBuiltDependencies:
