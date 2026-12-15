@@ -186,7 +186,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.
 - Pane host: `pane-host-protocol.ts` (with the older versions' sockets,
   `olderHostSockets`), `host-socket.ts` (shared with the screen host,
-  workers-decision-6), `pane-host-server.ts`, `pane-host-entry.ts`,
+  workers-decision-6), `host-build.ts` (a host of another build,
+  panes-decision-3), `pane-host-server.ts`, `pane-host-entry.ts`,
   `pane-host-client.ts`, `pane-shell.ts`, `pane-shells.ts`, `adopted-pane.ts`,
   and `vite.pane-host.config.ts` at the root
 - Output no faster than it draws: `output-pauses.ts`, and `write-flow.ts` in
@@ -278,7 +279,9 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   stays off, so the reset reaches no other checkout (workflow-decision-3).
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
-  and the spawn's own error.
+  and the spawn's own error. Once the host holds no other shell, then or when
+  its last one ends, it stops, the app starts a new one and sends it the panes
+  started meanwhile, so the next try runs fresh code (panes-decision-3).
 - Given the editor open with a file in it, when the app quits and opens again,
   then the same nvim is back with the file, and the scrollback key and a path in
   a pane reach it.
@@ -297,6 +300,20 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given an update that bumps the pane host's protocol version, when the app
   opens, then the old host's shells are killed, unless an app of the old version
   still holds that host or the host has not answered within ten seconds.
+- Given a pane host of another build (or one too old to say its build) holding
+  no shells, when the app opens, then it is quit and this build's started
+  before any project opens (panes-decision-3).
+- Given a pane host of another build holding shells, when the app opens, then
+  its shells are kept and the status bar says `Terminals run on another
+  version, and new ones may fail · Ctrl+Shift+G to replace them`. Replace the
+  terminals on another version in the updates dialog, Enter twice, ends every
+  terminal and running job, the kept shells of projects not open yet included,
+  and starts this build's host; Enter in a pane starts its shell again on it.
+- Given a kept pane host of another build, when its last shell ends (or a
+  spawn in it fails and it holds none), then it is quit and this build's
+  started, and the bar's notice goes. A pane started meanwhile starts in the
+  new host. A replace held up by a shell that outlived its kill is tried again
+  once that shell ends.
 
 ## Open questions
 

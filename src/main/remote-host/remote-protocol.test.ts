@@ -35,6 +35,8 @@ describe('isClientChannel', () => {
     for (const channel of [
       'link:open', 'notification:show', 'settings:read', 'settings:write', 'host:connect', 'host:disconnect', 'session:restored',
       'markets:read', 'whats-new:record',
+      // The app that updates, and whose terminals are replaced, is the one on this desk.
+      'update:read', 'update:check', 'update:download', 'update:restart', 'update:terminals',
     ]) {
       expect(isClientChannel(channel)).toBe(true);
     }

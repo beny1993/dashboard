@@ -213,7 +213,7 @@ const paneHostEntry = path.join(buildFolder, 'pane-host-entry.js');
 const paneAddress = paneHostAddress(process.platform, app.getPath('userData'));
 const shellHost = paneHost({
   socket: paneAddress?.socket ?? null,
-  token: paneAddress?.token, older: olderHostSockets(process.platform, app.getPath('userData'), paneAddress?.token),
+  token: paneAddress?.token, older: olderHostSockets(process.platform, app.getPath('userData'), paneAddress?.token), build: __BUILD_VERSION__,
   launch: () => {
     if (paneAddress !== null) launchPaneHost(process.env.SHELL, paneHostEntry, paneAddress.socket, app.getPath('home'), paneAddress.tokenFile);
   },
@@ -505,9 +505,12 @@ const sessionIndex = sessionIndexStore(path.join(app.getPath('userData'), 'sessi
 table.handle('settings:read', () => ({ settings, shellCommand }));
 // The newest release, checked now and every six hours while the settings row allows it (docs/updates).
 const updates = updateActions({
-  table, send: (channel, state) => liveWindow()?.webContents.send(channel, state), running: __BUILD_VERSION__,
+  table, send: (channel, view) => liveWindow()?.webContents.send(channel, view), running: __BUILD_VERSION__,
   enabled: () => settings.updates.check, log: (draft) => logStore.log(draft),
+  terminals: { older: shellHost.runsOlderBuild, replace: shellHost.replace },
 });
+// Whether the terminals run another version, said once the pane host has answered and on each change.
+shellHost.watchBuild(updates.pushView);
 registerPaneChannels(table, {
   shells, screens: paneScreens, restart: (id) => { void pane.restart.call({ id }); },
   land: (paneId) => { void project.focus.call(paneFromId(paneId)); },

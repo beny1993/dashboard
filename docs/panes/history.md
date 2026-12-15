@@ -62,6 +62,10 @@ One line per merged change: date and why.
   frame is isolated, and a folded worker's buttons sit in its line: in see-through mode the line
   struck through every name, the frames drew over every dialog and a zoomed pane, and a folded
   worker's buttons were cut off. The editor is unframed again (panes-decision-5)
+- 2026-12-15 — A pane host of another build is replaced whenever it holds no shells, and flagged
+  on the status bar with a row to replace it while it does (panes-decision-3): a kept 2.72 host ran
+  its old node-pty under 2.74 and every new terminal ended with 127. A host of any build stops
+  itself once it holds no shell after a spawn in it failed, and the app starts a new one
 - 2026-12-15 — Panes are resized, moved and reordered with the mouse and by key, and the layout is
   kept in the session (panes-decision-4): the split was fixed at half and the list at number order
 - 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:

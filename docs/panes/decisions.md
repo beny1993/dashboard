@@ -142,6 +142,74 @@ still records `[]`, and a kept shell's `['-l']` is read back as `[]`
 `-ilc` panes (editor, agents) are a separate case: they run a command, not
 the user's own prompt.
 
+## panes-decision-3: A pane host of another build is replaced whenever it holds no shell
+
+A rebuild with a node-pty fix (#629) was installed and the app restarted, but
+the host from the build before kept running. Its protocol version was the
+same, so the new app adopted it, and the host ran the old code it had loaded:
+every new terminal in every project ended at once with exit code 127 until the
+host was stopped by hand (2026-12-15). It held no shells, and still stayed up:
+a host then exited only once no app was connected (pane-host-server.ts), and
+the new app was connected to it the whole time. The protocol version says only whether
+the two can talk, not which code the host runs.
+
+So the host says its build stamp (`<version>+<commit>`, the app's
+`__BUILD_VERSION__`) in its `panes` answer to `hello`, an optional field an
+older app ignores, and the protocol stays at version 1 (panes-decision-1). A
+host too old to say one counts as another build. Another, not older: a
+development build shares the installed app's host, so the notice and the row
+say "another version". `hostBuildVerdict` in `host-build.ts` decides:
+
+- Same build: adopted, as before. Two builds of one commit share a stamp, so
+  a rebuild that changed only node-pty is adopted too. Such a host, or one
+  whose spawns fail for a reason a fresh one would not hit, stops itself once
+  it holds no shell after a spawn in it has failed, its last shell ending
+  later included, under that app or the next (`hostLeaves` in
+  `pane-host-server.ts`), after that exit has reached the app. The `panes`
+  answer tells an arriving app of an earlier failure (`spawnFailed`). The app reaches the host
+  again, which starts this build's, rather than running its shells itself, and sends it the spawns
+  the old one had not answered, each with what was sent for it since (a kill, a resize). The failed
+  one is not among them, so a shell that cannot start anywhere costs one host each time. Only a
+  close after a 127, heard or told on connecting, with no shell left, is read so: any other close is
+  a crash and stays lost, or a host that crashes on connecting would be launched forever.
+- Another build holding no shells: replaced quietly, at launch before `ready`
+  settles, and again whenever the last shell it held ends or a spawn in it
+  fails while it holds none. Nothing is lost, and the person never has to stop
+  it. The app decides this, not the host: a host in the field runs its own old
+  idle rule, which never exits under a connected app. A replace the app
+  started by itself that a shell held up is tried again once that shell ends,
+  since the host then holds nothing; a spawn that fails there exits 127 and
+  leaves it empty too.
+- Another build holding shells: kept, so no shell or Claude conversation is
+  lost to an update, and the status bar says `Terminals run on another version,
+  and new ones may fail · Ctrl+Shift+G to replace them`. A new terminal starts
+  in the old host, with its old code, so it may fail as in the incident. The
+  updates dialog's row **Replace the terminals on another version** does it
+  (`update.terminals`) on a second Enter, since it ends every terminal and
+  running job. Each pane's shell ends and starts again on this version with
+  Enter, as any ended pane does. Starting them again by itself was turned
+  down: an agent pane would resume its conversation on its own, and the person
+  picked an action that says it ends every terminal.
+
+The host being replaced is another build's, so nothing new can be said to it:
+it drops a message it has never heard of. It is quit in what every version
+knows. The app kills each shell it runs, closes its connection, and the host
+exits as it does once no app is left and its last shell has ended. The app
+waits for the socket to stop answering (`stopsAnswering`), since a host of this
+build started while the old one still listens finds the socket taken and
+leaves, then launches and connects to its own. What main sends meanwhile, a
+pane's new spawn included, waits for the new host, so no shell starts in the
+app for the gap and dies with it. A shell that outlives its kill holds the old
+host up. The app then connects to it again, the row stays, the action names
+the projects whose shells still run, and the replace is tried again once those
+shells have ended. When no host comes up after it, the action
+says so, and shells die with the app that run.
+
+`update.terminals` answers a replace that failed as `{ refused }`, against
+errors-rule-2: thrown, the dialog would print Electron's
+`Error invoking remote method` wrapper in place of the sentence, and the dialog
+is where the person is looking.
+
 ## panes-decision-4: A worker's place is kept beside its number and drawn as a flex order
 
 The workers' order is a list of pane numbers on the page's `layout`

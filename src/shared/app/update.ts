@@ -13,14 +13,35 @@ export type UpdateState =
   | { kind: 'downloading'; release: Release }
   | { kind: 'staged'; release: Release; failure?: string };
 
-export type UpdateRow = 'update' | 'restart' | 'whats-new';
+// What the window is shown: the release's state, and whether the terminals run on another version than
+// this app, kept for the shells the pane host held at launch (panes-decision-3). Another, not older: a
+// development build shares the installed app's pane host.
+export type UpdateView = UpdateState & { olderTerminals?: boolean };
+
+export type UpdateRow = 'update' | 'restart' | 'whats-new' | 'terminals';
 
 export const UPDATE_ROW_LABELS: Record<UpdateRow, string> = {
   update: 'Update', restart: 'Restart to update', 'whats-new': "What's new",
+  terminals: 'Replace the terminals on another version (ends every terminal and running job)',
 };
 
+// What the dialog says on the first Enter on the terminals row, which the second Enter does: one
+// Enter by habit on a dialog opened to look for a release must not end every terminal.
+export const TERMINALS_CONFIRM = 'Enter again to end every terminal and running job and start them on this version';
+
+// Whether Enter on `row` only asks, given what the dialog says now: the terminals row asks unless its
+// question is still on the dialog, which a check's answer or a move off the row replaces.
+export function enterAsks(row: UpdateRow, said: string): boolean {
+  return row === 'terminals' && said !== TERMINALS_CONFIRM;
+}
+
 // The rows the dialog walks: what can be done from here, and the notes once there is a release.
-export function updateRows(state: UpdateState): UpdateRow[] {
+export function updateRows(view: UpdateView): UpdateRow[] {
+  const terminals: UpdateRow[] = view.olderTerminals === true ? ['terminals'] : [];
+  return [...releaseRows(view), ...terminals];
+}
+
+function releaseRows(state: UpdateState): UpdateRow[] {
   switch (state.kind) {
     case 'available': return ['update', 'whats-new'];
     case 'downloading': return ['whats-new'];
@@ -48,8 +69,9 @@ export function updateFooter(lines: string[]): string {
 
 // What the status bar says, unasked, once there is something to do; empty clears it. `key` is the
 // binding that opens the dialog, as the help dialog spells it.
-export function updateNotice(state: UpdateState, key: string): string {
-  if (state.kind === 'available') return `Dashboard v${state.release.version} is out · ${key} to update`;
-  if (state.kind === 'staged') return `Dashboard v${state.release.version} is ready · ${key} to restart into it`;
+export function updateNotice(view: UpdateView, key: string): string {
+  if (view.kind === 'available') return `Dashboard v${view.release.version} is out · ${key} to update`;
+  if (view.kind === 'staged') return `Dashboard v${view.release.version} is ready · ${key} to restart into it`;
+  if (view.olderTerminals === true) return `Terminals run on another version, and new ones may fail · ${key} to replace them`;
   return '';
 }

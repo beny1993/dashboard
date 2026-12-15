@@ -11,7 +11,7 @@ const socketPath = process.argv[2];
 const tokenFile = process.argv[3];
 const FOREGROUND_POLL_MS = 500;
 
-const server = paneHostServer(spawnShell, () => process.exit(0));
+const server = paneHostServer(spawnShell, () => process.exit(0), __BUILD_VERSION__);
 
 // A host already answering keeps the socket and its shells; the app that launched this one reaches it.
 async function listen(): Promise<void> {
