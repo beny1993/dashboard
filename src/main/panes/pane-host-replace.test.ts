@@ -304,6 +304,49 @@ describe('a pane host of another build', () => {
     expect(lost).toEqual([]);
   });
 
+  // A crash: every connection the host took dropped and its pipe closed, from the test.
+  function crash(): void {
+    for (const server of servers) server.close();
+    for (const socket of connections) socket.destroy();
+  }
+
+  it('stays lost when it crashes after a spawn in it failed while it ran another shell', async () => {
+    const socketPath = socketOf();
+    const running = paneKey('/project', 1);
+    const failing = paneKey('/project', 2);
+    startHost(socketPath, 'new', [], false, [failing]);
+    let launched = 0;
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; }, lost: (message) => lost.push(message) });
+    await client.ready;
+    const shell = client.spawn(request(running));
+    await until(() => shell.pid === 100);
+    const failed = client.spawn(request(failing));
+    expect(await new Promise<ShellExit>((resolve) => failed.onExit(resolve))).toMatchObject({ exitCode: 127 });
+    const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
+    crash();
+    expect(await exited).toMatchObject({ exitCode: 1, lost: 'its connection closed, so every pane it ran has ended' });
+    expect(launched).toBe(0);
+    expect(lost).toHaveLength(1);
+  });
+
+  it('stays lost when it crashes after a spawn in it failed while it kept a shell no project took back', async () => {
+    const socketPath = socketOf();
+    const kept = paneKey('/project', 1);
+    const failing = paneKey('/project', 2);
+    startHost(socketPath, 'new', [kept], false, [failing]);
+    let launched = 0;
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; }, lost: (message) => lost.push(message) });
+    await client.ready;
+    const failed = client.spawn(request(failing));
+    expect(await new Promise<ShellExit>((resolve) => failed.onExit(resolve))).toMatchObject({ exitCode: 127 });
+    crash();
+    await until(() => lost.length === 1);
+    expect(launched).toBe(0);
+    expect(client.holds()).toBe(false);
+  });
+
   it('sends a spawn the next host also never answered on to the host after it', async () => {
     const socketPath = socketOf();
     const [failsFirst, failsNext, starts] = [1, 2, 3].map((n) => paneKey('/project', n));
