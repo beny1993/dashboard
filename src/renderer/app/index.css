@@ -105,23 +105,35 @@ body *:not(.xterm, .xterm *) {
    min-content width of an item that leaves min-width at auto, which the worker column does. A worker
    zoomed to the whole view keeps its full-width terminal until the next fit, so on the way out of zoom
    its column would hold that width, squeeze the main pane (min-width: 0) to a sliver, and the fit would
-   then measure both at those sizes and keep them. */
+   then measure both at those sizes and keep them.
+   Main's share is --main-share, half until the line between the two is dragged or the grow and shrink
+   keys move it (pane-arrangement-view.ts); the line is the 4px column between them. */
 .view-terminals {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, calc((100% - 4px) * var(--main-share, 0.5))) 4px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: 2px;
 }
 
 .main-chat {
   grid-column: 1;
 }
 
+.pane-split {
+  grid-column: 2;
+  cursor: col-resize;
+}
+
+.pane-split:hover,
+.pane-resize:hover {
+  background: var(--line);
+}
+
 /* The right column, the worker list: three to a screen, one or two workers share the height between
    them, and a fourth starts the scroll. It is not positioned, so a zoomed worker escapes it to cover
-   the whole view. */
+   the whole view. Each worker's height is its --weight of an even share, which the edge along its foot
+   trades with the worker below; its place in the list is its flex order. */
 .workers {
-  grid-column: 2;
+  grid-column: 3;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -131,7 +143,37 @@ body *:not(.xterm, .xterm *) {
 
 .workers > .pane {
   position: relative;
-  flex: 1 0 calc((100% - 4px) / 3);
+  flex: var(--weight, 1) 0 calc((100% - 4px) / 3 * var(--weight, 1));
+}
+
+.pane-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 5px;
+  cursor: row-resize;
+}
+
+.workers > .pane.folded .pane-resize,
+.view-terminals.zoom .pane-resize,
+.view-terminals.zoom .pane-split {
+  display: none;
+}
+
+/* Where a worker dragged by its grip lands: above the one with the line on top, or last. Inset, since
+   the list clips anything drawn outside its first and last boxes. */
+.workers > .pane.drop-above {
+  box-shadow: inset 0 3px 0 var(--blue);
+}
+
+.workers > .pane.drop-below {
+  box-shadow: inset 0 -3px 0 var(--blue);
+}
+
+.pane-grip {
+  cursor: grab;
 }
 
 /* A worker folded to its name: one bar, its terminal hidden, and its room shared by the workers left
@@ -184,7 +226,7 @@ body *:not(.xterm, .xterm *) {
   color: var(--text);
 }
 
-.pane.folded .pane-controls button:first-child {
+.pane.folded .pane-controls .pane-grip + button {
   transform: rotate(-90deg);
 }
 

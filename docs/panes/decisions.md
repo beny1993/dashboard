@@ -141,3 +141,21 @@ still records `[]`, and a kept shell's `['-l']` is read back as `[]`
 (`isPlainShell`), since `runsAnAgent` reads any argument as an agent. The
 `-ilc` panes (editor, agents) are a separate case: they run a command, not
 the user's own prompt.
+
+## panes-decision-3: A worker's place is kept beside its number and drawn as a flex order
+
+The workers' order is a list of pane numbers on the page's `layout`
+(`src/shared/panes/pane-arrangement.ts`), saved in `session.json` with the
+split and the heights. A pane is never renumbered for a move: its terminal id,
+its typed name and its resumed conversation are all keyed by its number.
+
+The order is drawn as each worker box's flex `order`, not by moving the box in
+the DOM: a box moved out and back loses the keyboard and reloads anything
+framed in it. A number the order holds that is not open now keeps its place,
+so a worker rebuilt as a Claude screen comes back where it was; one main
+closed is dropped, so the next pane given its number opens at the bottom.
+
+A worker's height is a weight scaling both its flex basis and its grow, so its
+size is proportional to it whether the list has room to spare or scrolls. A
+resize moves weight between two workers and keeps their sum, so the rest of the
+list does not move and a fourth worker still starts the scroll.

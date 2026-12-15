@@ -30,6 +30,8 @@ import { icon, type IconName } from './icons';
 import { isRinging, looksBusy, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey } from '../../shared/workers/screen-key';
+import { evenLayout, type PaneLayout } from '../../shared/panes/pane-arrangement';
+import { addSplit, addWorkerHandles, drawArrangement, forgetClosed } from '../panes/pane-arrangement-view';
 
 // A page and the panes on it: what one is, how one is built, and how its panes are measured. Split out
 // of renderer.ts when that file reached its 600-line ceiling, along the seam the file itself named.
@@ -121,6 +123,8 @@ export type Page = {
   // in this list.
   panes: Pane[];
   focused: number;
+  // Where the line between main and the workers sits, their order and heights, which the session keeps.
+  layout: PaneLayout;
   // The scrolling list on the right that the workers are drawn in. Null on a page with no terminals.
   workers: HTMLElement | null;
   slot: number;
@@ -283,7 +287,7 @@ export function restylePanes(settings: Settings): void {
 // pane that changed shape keeps drawing at the old size until this runs.
 // A folded worker is left at its last size: measured in its 26px bar it would tell its shell, and
 // whatever full-screen program runs there, it has one row.
-function fitPanes(page: Page): void {
+export function fitPanes(page: Page): void {
   for (const pane of page.panes) if (!pane.folded) pane.fit.fit();
 }
 
@@ -345,9 +349,11 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     const container = document.createElement('div');
     container.className = 'pane';
     parent.append(container);
-    // A worker's two buttons in its top right corner, the twins of the fold and close keys.
+    // A worker's buttons in its top right corner: the twins of the fold and close keys, and the grip
+    // the worker is dragged to another place by (pane-arrangement-view.ts).
+    let controls: HTMLElement | undefined;
     if (isWorker(index)) {
-      const controls = document.createElement('div');
+      controls = document.createElement('div');
       controls.className = 'pane-controls';
       const button = (glyph: IconName, title: string, act: () => void) => {
         const made = document.createElement('button');
@@ -549,6 +555,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       if (markRings(state)) ring('is waiting on a permission');
       options.onChanged();
     });
+    if (controls) addWorkerHandles(page, pane, controls, options.onChanged);
     return pane;
   }
 
@@ -598,10 +605,9 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     if (!page.workers) return;
     const id = terminalId(page.slot, index);
     const pane = buildPane(page.workers, id, page, index, () => arrived(page, index));
-    // buildPane appended it last; a worker numbered below one already open goes ahead of it.
-    page.panes.find((other) => other.index > index)?.element.before(pane.element);
     page.panes.push(pane);
-    page.panes.sort((first, second) => first.index - second.index);
+    // Its place in the list is the layout's: where it was, for a pane rebuilt, else the bottom.
+    drawArrangement(page);
     panesById.set(id, pane);
   }
 
@@ -619,6 +625,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       page.panes.splice(page.panes.indexOf(pane), 1);
       discardPane(terminalId(page.slot, pane.index), pane);
     }
+    forgetClosed(page, open);
     for (const index of open) if (!page.panes.some((pane) => pane.index === index)) addPane(page, index);
     if (!page.panes.some((pane) => pane.index === page.focused)) page.focused = MAIN_INDEX;
     if (lostFocus) focusTerminals(page);
@@ -633,7 +640,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       board: makeView('board', 'terminals'), notes: makeView('notes', 'terminals'), browser: makeView('browser', 'terminals'),
     };
     const page: Page = {
-      project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, workers: null, slot, editor: null,
+      project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
       editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, chat: null, browser: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
@@ -708,6 +715,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     main.append(chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
     view.prepend(main);
+    addSplit(page, view, options.onChanged);
+    drawArrangement(page);
     chatsBySlot.set(slot, chat);
     chat.open();
   }

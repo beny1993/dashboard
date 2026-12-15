@@ -26,9 +26,9 @@ export const BLURB_WORD_LIMIT = 60;
 
 export const BLURBS: Record<Mode | ActionGroup, string> = {
   terminals: 'Main, the project\'s Claude Code session, on the left, dispatching tasks into worker '
-    + 'panes down the right: Claude screens or terminals; New Claude opens one of your own. Yellow '
-    + 'edge: a worker waits on you; green: its turn is over. Panes outlive their page and a restart. '
-    + 'Ctrl+C is the shell\'s interrupt; off a mac copy and paste have keys.',
+    + 'panes on the right. Drag the lines between panes to resize, a worker\'s grip to move it. '
+    + 'Yellow edge: a worker waits on you; green: its turn is over. Panes outlive a restart. Ctrl+C '
+    + 'is the shell\'s interrupt; off a mac copy and paste have keys.',
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',

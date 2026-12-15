@@ -7,10 +7,16 @@ describe('parseSession', () => {
   it('keeps a saved layout as it was written', () => {
     expect(parseSession({ pages: [page], activeIndex: 0 }))
       .toEqual({
-        pages: [{ path: '/Users/sharp/work/api', mode: 'board', focused: 3, names: [], claude: [] }],
+        pages: [{ path: '/Users/sharp/work/api', mode: 'board', focused: 3, names: [], layout: { split: 0.5, order: [], weights: [] }, claude: [] }],
         activeIndex: 0,
         manager: [],
       });
+  });
+
+  it('keeps the terminals layout, and drops a broken one to the even layout', () => {
+    const layout = { split: 0.3, order: [2, 1], weights: [null, 1.5, 0.5] };
+    expect(parseSession({ pages: [{ ...page, layout }] }).pages[0].layout).toEqual(layout);
+    expect(parseSession({ pages: [{ ...page, layout: 'wide' }] }).pages[0].layout).toEqual({ split: 0.5, order: [], weights: [] });
   });
 
   it('reads nothing out of a file that is not a session', () => {
@@ -23,7 +29,7 @@ describe('parseSession', () => {
   it('drops a page with no usable path and keeps the others', () => {
     const stored = { pages: [{ mode: 'nvim' }, page, { path: '' }], activeIndex: 1 };
     expect(parseSession(stored).pages)
-      .toEqual([{ path: page.path, mode: 'board', focused: 3, names: [], claude: [] }]);
+      .toEqual([{ path: page.path, mode: 'board', focused: 3, names: [], layout: { split: 0.5, order: [], weights: [] }, claude: [] }]);
   });
 
   // Restoring a view that does not exist would leave the page showing nothing at all.

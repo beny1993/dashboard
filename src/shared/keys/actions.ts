@@ -6,6 +6,7 @@ import { BROWSER_ACTIONS, type BrowserCommand } from './browser-actions';
 import { ARROW_KEYS, LIST_SECTION_ACTIONS } from './list-section-actions';
 import type { ZoomDirection } from '../app/zoom';
 import { WINDOW_ZOOM_ACTIONS } from './window-zoom-actions';
+import { PANE_LAYOUT_ACTIONS } from './pane-layout-actions';
 
 // The readline keys of the Claude screen's boxes; chat-line-editing.ts holds what each does.
 export type LineEdit = 'kill-word' | 'kill-line-start' | 'kill-line-end' | 'yank' | 'yank-pop';
@@ -40,6 +41,7 @@ export type Action =
   | { kind: 'terminal-add-claude' }
   | { kind: 'terminal-close' }
   | { kind: 'terminal-fold' }
+  | { kind: 'terminal-resize' | 'terminal-reorder'; step: 1 | -1 }
   | { kind: 'terminal-scrollback' }
   | { kind: 'terminal-name' }
   | { kind: 'terminal-file-hints' }
@@ -359,6 +361,7 @@ export const ACTIONS: readonly ActionEntry[] = [
     name: 'terminal-fold', description: 'Fold this worker pane to its name, or open it again', group: 'terminals',
     scope: 'terminals', action: { kind: 'terminal-fold' }, mac: 'Alt+Z', other: 'Alt+Z',
   },
+  ...PANE_LAYOUT_ACTIONS,
   {
     name: 'terminal-next', description: 'Next terminal', group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-next' }, mac: 'Cmd+Right', other: 'Ctrl+Right',
@@ -391,14 +394,6 @@ export const ACTIONS: readonly ActionEntry[] = [
   {
     name: 'terminal-paste', description: 'Paste into the pane', group: 'terminals', scope: 'terminals',
     action: { kind: 'terminal-paste' }, mac: null, other: 'Ctrl+Shift+V',
-  },
-  // Alt+F, in the same family as the Alt keys that move between panes: Ctrl+F is the shell's
-  // forward-char, so it cannot be taken. The cost is the shell's forward-word, which is the same cost
-  // Alt+H/J/K/L already pay.
-  {
-    name: 'terminal-zoom', description: 'Zoom the pane to fill the page, and back',
-    group: 'terminals', scope: 'terminals',
-    action: { kind: 'terminal-zoom' }, mac: 'Alt+F', other: 'Alt+F',
   },
   // Ctrl+` costs the pane nothing, which is why it is a Ctrl key in a group of Alt ones. xterm makes a
   // control character for A-Z, space, 3-8 and the three bracket keys and for nothing else, so Ctrl with

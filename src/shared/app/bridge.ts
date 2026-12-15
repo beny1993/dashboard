@@ -15,6 +15,7 @@ import type { PullRequestStatus } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
+import type { PaneLayout } from '../panes/pane-arrangement';
 import type { LogDraft, LogEntry, LogRead } from './log-entry';
 import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
@@ -59,7 +60,9 @@ export type WorktreeEntry = {
 // that have one: with the panes that do not left out, a name lands on the wrong pane the moment a
 // middle pane is unnamed. Only the names you typed are here — a title a program set is gone with the
 // program that set it, so a restored pane says nothing until something in it speaks up.
-export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[] };
+// `layout` is where the terminals view's split sits, the workers' order and their heights
+// (pane-arrangement.ts); a file from before it was kept has none, which is the even layout.
+export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout?: PaneLayout };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.
