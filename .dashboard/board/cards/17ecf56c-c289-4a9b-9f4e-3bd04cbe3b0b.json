@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T11:37:37.868Z",
-  "updatedAt": "2026-12-15T11:58:38.419Z",
+  "updatedAt": "2026-12-15T12:43:13.963Z",
   "branch": "a-worker-pane-is-named-for-the-task-main-ga",
   "pullRequest": 638,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-15T11:58:38.369Z",
       "body": "Pull request #638 opened: Name a worker pane for the task main gave it https://github.com/naeemba/dashboard/pull/638"
+    },
+    {
+      "at": "2026-12-15T12:43:13.963Z",
+      "body": "Review loop: 1 round, no-progress (4 findings posted, its fix round committed nothing). Fixed by hand in b0731836: pane start --name now reaches the pane (high); a card's pane kept through a restart is named from its card; the workers popup uses the task name; review nits. From Benyamin's build test: the task name leads every label, and each pane and main is a framed box with its name in the top line, the focused one in accent. CI passed on b0731836. Still open: low/nit refactors (one noun for the name, startName beside terminals.ts, starting() args, tests for entryTitle/attach-pane). No screenshots: screenshot.mjs needs weston, not on this Mac. Converged apart from those, ready to merge."
     }
   ],
   "column": "Review",
