@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T12:32:38.599Z",
-  "updatedAt": "2026-12-15T19:34:14.214Z",
+  "updatedAt": "2026-12-15T19:34:28.785Z",
   "branch": "project-tabs-in-the-title-bar-are-reordered",
   "pullRequest": 641,
   "comments": [
@@ -23,6 +23,10 @@
     },
     {
       "at": "2026-12-15T19:34:14.173Z",
+      "body": "Pull request #641 merged: Reorder project tabs by dragging them along the title bar https://github.com/naeemba/dashboard/pull/641"
+    },
+    {
+      "at": "2026-12-15T19:34:28.714Z",
       "body": "Pull request #641 merged: Reorder project tabs by dragging them along the title bar https://github.com/naeemba/dashboard/pull/641"
     }
   ],
