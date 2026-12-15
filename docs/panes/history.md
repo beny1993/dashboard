@@ -51,6 +51,6 @@ One line per merged change: date and why.
   ran and lazygit was `command not found`
 - 2026-12-14 — Fresh worktrees' shells start: node-pty 1.1.0's tarball ships the prebuilt
   spawn-helper without its exec bit, so the node-pty patch sets it
-- 2026-12-15 — A pane host of an older build is replaced at launch when it holds no shells, and
-  flagged on the status bar with a row to replace it when it does (panes-decision-3): a kept 2.72
-  host ran its old node-pty under 2.74 and every new terminal ended with 127
+- 2026-12-15 — A pane host of another build is replaced whenever it holds no shells, and flagged
+  on the status bar with a row to replace it while it does (panes-decision-3): a kept 2.72 host ran
+  its old node-pty under 2.74 and every new terminal ended with 127

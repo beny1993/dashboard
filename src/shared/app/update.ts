@@ -13,16 +13,21 @@ export type UpdateState =
   | { kind: 'downloading'; release: Release }
   | { kind: 'staged'; release: Release; failure?: string };
 
-// What the window is shown: the release's state, and whether the terminals run on an older version
-// than this app, kept for the shells the pane host held at launch (panes-decision-3).
+// What the window is shown: the release's state, and whether the terminals run on another version than
+// this app, kept for the shells the pane host held at launch (panes-decision-3). Another, not older: a
+// development build shares the installed app's pane host.
 export type UpdateView = UpdateState & { olderTerminals?: boolean };
 
 export type UpdateRow = 'update' | 'restart' | 'whats-new' | 'terminals';
 
 export const UPDATE_ROW_LABELS: Record<UpdateRow, string> = {
   update: 'Update', restart: 'Restart to update', 'whats-new': "What's new",
-  terminals: 'Replace the older terminals (ends every terminal)',
+  terminals: 'Replace the terminals on another version (ends every terminal and running job)',
 };
+
+// What the dialog says on the first Enter on the terminals row, which the second Enter does: one
+// Enter by habit on a dialog opened to look for a release must not end every terminal.
+export const TERMINALS_CONFIRM = 'Enter again to end every terminal and running job and start them on this version';
 
 // The rows the dialog walks: what can be done from here, and the notes once there is a release.
 export function updateRows(view: UpdateView): UpdateRow[] {
@@ -61,6 +66,6 @@ export function updateFooter(lines: string[]): string {
 export function updateNotice(view: UpdateView, key: string): string {
   if (view.kind === 'available') return `Dashboard v${view.release.version} is out · ${key} to update`;
   if (view.kind === 'staged') return `Dashboard v${view.release.version} is ready · ${key} to restart into it`;
-  if (view.olderTerminals === true) return `Terminals run on an older version · ${key} to replace them`;
+  if (view.olderTerminals === true) return `Terminals run on another version, and new ones may fail · ${key} to replace them`;
   return '';
 }

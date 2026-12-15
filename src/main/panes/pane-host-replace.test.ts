@@ -1,44 +1,53 @@
 import net from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { paneHost } from './pane-host-client';
-import { paneHostAddress, paneKey, prepareHostSocket } from './pane-host-protocol';
+import { paneHost, type PaneHost } from './pane-host-client';
+import { paneHostAddress, paneKey, prepareHostSocket, type SpawnRequest } from './pane-host-protocol';
 import { acceptApps } from './host-socket';
 import { paneHostServer } from './pane-host-server';
 import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
 
-// A pane host of another build met at launch (panes-decision-3), over a real socket: the old host
-// is a server given another build stamp, or none, and the app's launch starts this build's.
+// A pane host of another build (panes-decision-3), over a real socket: the old host is a server given
+// another build stamp, or none, and the app's launch starts this build's.
 
-// A shell that ends when it is killed, as a real one does on its hangup, unless it is `stubborn`.
+// A shell that ends as it is killed, as a real one does on its hangup, unless it is `stubborn`.
 function endingShell(pid: number, stubborn: boolean): PaneShell {
   const exits: ((event: { exitCode: number }) => void)[] = [];
   return {
     pid, process: 'zsh', cols: 80, rows: 24,
     write: () => undefined, resize: () => undefined, pause: () => undefined, resume: () => undefined,
-    kill: () => { if (!stubborn) setImmediate(() => exits.forEach((listener) => listener({ exitCode: 0 }))); },
+    kill: () => { if (!stubborn) exits.forEach((listener) => listener({ exitCode: 0 })); },
     onData: () => undefined,
     onExit: (listener) => exits.push(listener),
   };
 }
 
 const servers: net.Server[] = [];
+// Every connection a test host took, ended with it: an old host held up by a shell never idles.
+const connections: net.Socket[] = [];
 afterEach(() => {
   for (const server of servers.splice(0)) server.close();
+  for (const socket of connections.splice(0)) socket.destroy();
 });
 
-// A host listening at `socketPath` that stops listening when it would exit, as pane-host-entry.ts's does.
+function request(key: string, unit: string | null = null): SpawnRequest {
+  return { key, file: '/bin/zsh', args: [], cwd: '/work', env: {}, cols: 80, rows: 24, scope: { file: '/bin/zsh', args: [], unit } };
+}
+
+// A host listening at `socketPath` that stops listening when it would exit, as pane-host-entry.ts's
+// does. `keys` are the shells it runs already, each in a scope named after its key's number.
 function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn = false): void {
   prepareHostSocket(process.platform, socketPath);
   const listener = net.createServer();
-  const connections: net.Socket[] = [];
+  const own: net.Socket[] = [];
   const host = paneHostServer(() => endingShell(100, stubborn), () => {
     listener.close();
-    for (const socket of connections) socket.destroy();
+    for (const socket of own) socket.destroy();
   }, build);
-  for (const key of keys) host.receive({ type: 'spawn', key, file: '/bin/zsh', args: [], cwd: '/work', env: {}, cols: 80, rows: 24 });
+  keys.forEach((key, index) => host.receive({ type: 'spawn', ...request(key, `pane-${index}.scope`) }));
   const accept = acceptApps(host);
   listener.on('connection', (socket) => {
+    own.push(socket);
     connections.push(socket);
     accept(socket);
   });
@@ -48,6 +57,11 @@ function startHost(socketPath: string, build: string | undefined, keys: string[]
 
 function socketOf(): string {
   return paneHostAddress(process.platform, temporaryFolder('pane-host-replace-'))?.socket ?? '';
+}
+
+// Settles once the client tells the window its terminals' version may have changed.
+function told(client: PaneHost): Promise<void> {
+  return new Promise((resolve) => client.watchBuild(resolve));
 }
 
 describe('a pane host of another build', () => {
@@ -62,31 +76,91 @@ describe('a pane host of another build', () => {
     expect(lost).toEqual([]);
   });
 
-  it('is kept for the shells it holds, and replaced on asking, ending them', async () => {
+  it('is kept for the shells it holds, and replaced on asking, ending them and stopping their scopes', async () => {
     const socketPath = socketOf();
     const key = paneKey('/project', 1);
-    startHost(socketPath, 'old', [key]);
+    startHost(socketPath, 'old', [key, paneKey('/elsewhere', 1)]);
     let launched = 0;
     const lost: string[] = [];
-    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: (message) => lost.push(message) });
+    const stopped: string[] = [];
+    const client = paneHost({
+      socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); },
+      stopScope: (unit) => stopped.push(unit), lost: (message) => lost.push(message),
+    });
     await client.ready;
     expect(client.runsOlderBuild()).toBe(true);
     const [{ shell }] = client.adopt('/project');
     const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
-    expect(await client.replace()).toBe(true);
-    expect(await exited).toMatchObject({ exitCode: 1, lost: 'it ran an older version and was replaced, so every pane it ran has ended' });
+    expect(await client.replace()).toEqual({ outcome: 'replaced' });
+    expect(await exited).toMatchObject({ exitCode: 1, lost: 'it ran another version and was replaced, so every pane it ran has ended' });
+    expect(stopped).toEqual(['pane-1.scope']);
     expect(launched).toBe(1);
     expect(client.runsOlderBuild()).toBe(false);
     expect(client.liveKeys()).toEqual([]);
     expect(lost).toEqual([]);
   });
 
-  it('is connected to again, still older, when a shell outlives its kill and holds it up', async () => {
+  it('is replaced by itself once the last shell it held has ended', async () => {
     const socketPath = socketOf();
-    startHost(socketPath, 'old', [paneKey('/project', 1)], true);
+    const key = paneKey('/project', 1);
+    startHost(socketPath, 'old', [key]);
+    let launched = 0;
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
+    await client.ready;
+    expect(client.runsOlderBuild()).toBe(true);
+    const started = told(client);
+    // A kept shell no project took back ends too, so the host is not read as holding it.
+    client.killKept(key);
+    await started;
+    // The replace under way, joined.
+    expect(await client.replace()).toEqual({ outcome: 'replaced' });
+    expect(launched).toBe(1);
+    expect(client.runsOlderBuild()).toBe(false);
+    expect(client.liveKeys()).toEqual([]);
+  });
+
+  it('holds a shell spawned while it is replaced for the new host, where a late exit of the old one does not end it', async () => {
+    const socketPath = socketOf();
+    const key = paneKey('/project', 1);
+    startHost(socketPath, 'old', [key]);
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => startHost(socketPath, 'new'), lost: () => undefined });
+    await client.ready;
+    client.adopt('/project');
+    const replacing = client.replace();
+    const shell = client.spawn(request(key));
+    expect(client.holds()).toBe(true);
+    let ended = false;
+    shell.onExit(() => { ended = true; });
+    expect(await replacing).toEqual({ outcome: 'replaced' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(ended).toBe(false);
+    expect(shell.pid).toBe(100);
+    expect(client.liveKeys()).toEqual([key]);
+  });
+
+  it('answers that no host came up when this build\'s never does, and ends what was spawned meanwhile', async () => {
+    const socketPath = socketOf();
+    startHost(socketPath, 'old', [paneKey('/project', 1)]);
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketPath, build: 'new', connectTries: 2, launch: () => undefined, lost: (message) => lost.push(message) });
+    await client.ready;
+    const replacing = client.replace();
+    const shell = client.spawn(request(paneKey('/project', 2)));
+    const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
+    expect(await replacing).toEqual({ outcome: 'no-host' });
+    expect(await exited).toMatchObject({ exitCode: 1, lost: 'no pane host came up after the replace, so the pane never started' });
+    expect(client.holds()).toBe(false);
+    expect(client.runsOlderBuild()).toBe(false);
+    expect(lost).toHaveLength(1);
+  });
+
+  it('is connected to again, still another build, when a shell outlives its kill and holds it up', async () => {
+    const socketPath = socketOf();
+    const key = paneKey('/project', 1);
+    startHost(socketPath, 'old', [key], true);
     const client = paneHost({ socket: socketPath, build: 'new', connectTries: 2, launch: () => undefined, lost: () => undefined });
     await client.ready;
-    expect(await client.replace()).toBe(false);
+    expect(await client.replace()).toMatchObject({ outcome: 'held-up', survivors: [{ key }] });
     expect(client.runsOlderBuild()).toBe(true);
     expect(client.holds()).toBe(true);
   });
@@ -100,5 +174,14 @@ describe('a pane host of another build', () => {
     expect(client.runsOlderBuild()).toBe(false);
     expect(client.liveKeys()).toEqual([paneKey('/project', 1)]);
     expect(launched).toBe(0);
+  });
+
+  it('is not said when no host answered at all', async () => {
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketOf(), build: 'new', connectTries: 0, launch: () => undefined, lost: (message) => lost.push(message) });
+    await client.ready;
+    expect(client.holds()).toBe(false);
+    expect(client.runsOlderBuild()).toBe(false);
+    expect(lost).toHaveLength(1);
   });
 });

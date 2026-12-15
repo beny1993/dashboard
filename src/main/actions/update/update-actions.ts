@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { LogDraft } from '../../../shared/app/log-entry';
 import type { Release, UpdateState, UpdateView } from '../../../shared/app/update';
 import type { Channels } from '../../app/channels';
+import type { HostReplace } from '../../panes/pane-host-client';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
 import { assetFor, CHECK_EVERY_MS, installFolder, LATEST_RELEASE_URL, releaseFolderUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
@@ -27,7 +28,7 @@ type UpdateMain = {
   enabled(): boolean;
   log(draft: LogDraft): void;
   // The pane host of an older build, kept for its shells (panes-decision-3).
-  terminals: { older(): boolean; replace(): Promise<boolean> };
+  terminals: { older(): boolean; replace(): Promise<HostReplace> };
 };
 
 // A stalled GitHub costs the check, not a dialog that says "Checking" until it is closed.
@@ -41,9 +42,9 @@ type Installer = {
   relaunch(): void;
 };
 
-// For the window: what a confirmed quit runs, and what a cancelled one forgets. `terminalsChanged`
-// tells the window whether the terminals run an older version, once the pane host has answered.
-type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void; terminalsChanged(): void };
+// For the window: what a confirmed quit runs, and what a cancelled one forgets. `pushView` tells the
+// window the view again, for the pane host to call when its terminals' version may have changed.
+type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void; pushView(): void };
 
 async function latest(): Promise<unknown> {
   const response = await fetch(LATEST_RELEASE_URL, {
@@ -110,10 +111,10 @@ function zipInstaller(installed: string): Installer {
 export function updateActions(main: UpdateMain): UpdateQuit {
   let state: UpdateState = { kind: 'none' };
   const view = (): UpdateView => ({ ...state, olderTerminals: main.terminals.older() });
-  const tell = (): void => main.send('update:change', view());
+  const pushView = (): void => main.send('update:change', view());
   const ports = {
     state: () => state,
-    set(next: UpdateState) { state = next; tell(); },
+    set(next: UpdateState) { state = next; pushView(); },
   };
   const installed = installFolder(process.platform, process.execPath, app.isPackaged, existsSync);
   const installer = process.platform === 'win32' ? squirrel : isRefused(installed) ? null : zipInstaller(installed);
@@ -132,7 +133,7 @@ export function updateActions(main: UpdateMain): UpdateQuit {
       app.quit();
     },
   });
-  const terminals = bind(updateTerminals, { ...main.terminals, changed: tell });
+  const terminals = bind(updateTerminals, main.terminals);
   registerActions(main.table, [check, downloadAction, restart, terminals]);
   main.table.handle('update:read', view);
   const scheduled = scheduledCheck(main.enabled, () => check.call({}), (message) => main.log({ level: 'warn', kind: 'app', message }));
@@ -148,6 +149,6 @@ export function updateActions(main: UpdateMain): UpdateQuit {
   return {
     beforeQuit: async () => { await install.call({ quit: true }); },
     quitCancelled: () => { void install.call({ quit: false }); },
-    terminalsChanged: tell,
+    pushView,
   };
 }

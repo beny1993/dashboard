@@ -249,10 +249,15 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   no shells, when the app opens, then it is quit and this build's started
   before any project opens (panes-decision-3).
 - Given a pane host of another build holding shells, when the app opens, then
-  its shells are kept and the status bar says `Terminals run on an older
-  version · Ctrl+Shift+G to replace them`. Replace the older terminals in the
-  updates dialog ends every terminal and starts this build's host; Enter in a
-  pane starts its shell again on it.
+  its shells are kept and the status bar says `Terminals run on another
+  version, and new ones may fail · Ctrl+Shift+G to replace them`. Replace the
+  terminals on another version in the updates dialog, Enter twice, ends every
+  terminal and running job, the kept shells of projects not open yet included,
+  and starts this build's host; Enter in a pane starts its shell again on it.
+- Given a kept pane host of another build, when its last shell ends (or a
+  spawn in it fails and it holds none), then it is quit and this build's
+  started, and the bar's notice goes. A pane started meanwhile starts in the
+  new host.
 
 ## Open questions
 

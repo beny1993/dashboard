@@ -37,7 +37,7 @@ export const MAX_FRAME_BYTES = 8 * 1024 * 1024;
 const CLIENT_CHANNELS = new Set([
   'link:open', 'notification:show', 'settings:read', 'settings:write', 'host:connect', 'host:disconnect',
   'session:restored', 'markets:read', 'whats-new:record',
-  'update:read', 'update:check', 'update:download', 'update:restart',
+  'update:read', 'update:check', 'update:download', 'update:restart', 'update:terminals',
   ...BROWSER_VERBS.map((verb) => `browser:${verb}`), 'browser:read',
 ]);
 

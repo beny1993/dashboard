@@ -11,11 +11,16 @@ describe('the update notice and dialog', () => {
     expect(updateRows({ kind: 'staged', release: RELEASE })).toEqual(['restart', 'whats-new']);
   });
 
-  it('offers to replace the terminals while they run on an older version, after any release rows', () => {
+  it('offers to replace the terminals while they run on another version, after any release rows', () => {
     expect(updateRows({ kind: 'none', olderTerminals: true })).toEqual(['terminals']);
     expect(updateRows({ kind: 'staged', release: RELEASE, olderTerminals: true })).toEqual(['restart', 'whats-new', 'terminals']);
-    expect(updateNotice({ kind: 'none', olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Terminals run on an older version · Ctrl+Shift+G to replace them');
+    expect(updateNotice({ kind: 'none', olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Terminals run on another version, and new ones may fail · Ctrl+Shift+G to replace them');
     expect(updateNotice({ kind: 'none', olderTerminals: false }, 'Ctrl+Shift+G')).toBe('');
+  });
+
+  it('says a release ahead of the terminals, which the dialog still offers', () => {
+    expect(updateNotice({ kind: 'available', release: RELEASE, olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Dashboard v2.45.0 is out · Ctrl+Shift+G to update');
+    expect(updateNotice({ kind: 'staged', release: RELEASE, olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Dashboard v2.45.0 is ready · Ctrl+Shift+G to restart into it');
   });
 
   it('says the release on the status bar only when there is something to do', () => {

@@ -6,6 +6,7 @@ import { updateDownload } from './download';
 import { updateInstall } from './install';
 import { updateRestart } from './restart';
 import { updateTerminals } from './terminals';
+import { paneKey } from '../../panes/pane-host-protocol';
 
 const RELEASE: Release = { version: '2.45.0', notes: [], url: 'https://example.com', assets: [] };
 const ANSWER = { tag_name: 'v2.45.0', html_url: 'https://example.com', body: '', assets: [] };
@@ -120,18 +121,19 @@ describe('update.restart', () => {
 });
 
 describe('update.terminals', () => {
-  it('replaces the older terminals and tells the window, or says they did not all stop', async () => {
-    const changed = vi.fn();
-    const replaced = bind(updateTerminals, { older: () => true, replace: async () => true, changed });
+  it('replaces the terminals on another version, or says what went wrong', async () => {
+    const replaced = bind(updateTerminals, { older: () => true, replace: async () => ({ outcome: 'replaced' as const }) });
     await expect(replaced.call({})).resolves.toEqual({ output: 'the terminals run this version now: Enter in a pane starts its shell again' });
-    const stuck = bind(updateTerminals, { older: () => true, replace: async () => false, changed });
-    await expect(stuck.call({})).resolves.toEqual({ refused: 'the older terminals did not all stop, so they still run the older version' });
-    expect(changed).toHaveBeenCalledTimes(2);
+    const noHost = bind(updateTerminals, { older: () => true, replace: async () => ({ outcome: 'no-host' as const }) });
+    await expect(noHost.call({})).resolves.toEqual({ refused: 'no pane host came up after the replace: shells die with the app this run' });
+    const survivor = { key: paneKey('/work', 2), pid: 1, file: 'zsh', args: [], cwd: '/work', cols: 80, rows: 24, foreground: 'zsh', screen: '' };
+    const stuck = bind(updateTerminals, { older: () => true, replace: async () => ({ outcome: 'held-up' as const, survivors: [survivor] }) });
+    await expect(stuck.call({})).resolves.toEqual({ refused: 'some terminals did not stop, so they still run the other version: 1 in /work' });
   });
 
   it('refuses, and replaces nothing, when the terminals run this version', async () => {
-    const replace = vi.fn(async () => true);
-    await expect(bind(updateTerminals, { older: () => false, replace, changed: vi.fn() }).call({}))
+    const replace = vi.fn(async () => ({ outcome: 'replaced' as const }));
+    await expect(bind(updateTerminals, { older: () => false, replace }).call({}))
       .resolves.toEqual({ refused: 'the terminals already run this version' });
     expect(replace).not.toHaveBeenCalled();
   });
