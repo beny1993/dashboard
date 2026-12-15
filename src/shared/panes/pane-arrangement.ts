@@ -21,9 +21,9 @@ const SPLIT_STEP = 0.05;
 export const EVEN_WEIGHT = 1;
 // A quarter of an even share, the size of a few rows: the same reason as MIN_SPLIT.
 const MIN_WEIGHT = 0.25;
-// Eight even shares, more than any list a screen shows: a weight past it is a hand edit or a broken file,
-// not one a drag or the keys could have left.
-const MAX_WEIGHT = 8;
+// The open workers' weights add up to how many there are (keepOpen) and the keys and the drag keep that
+// sum, so a weight past this needs a list of over thirty workers: it is a hand edit or a broken file.
+const MAX_WEIGHT = 32;
 const WEIGHT_STEP = 0.25;
 
 export function evenLayout(): PaneLayout {
@@ -58,24 +58,44 @@ export function keptOrder(order: readonly number[], drawn: readonly number[]): n
   return [...new Set([...order, ...drawn])];
 }
 
+// What the weights of `workers` are multiplied by to add up to how many there are.
+function scaleOf(layout: PaneLayout, workers: readonly number[]): number {
+  const total = workers.reduce((sum, index) => sum + weightOf(layout, index), 0);
+  return total > 0 ? workers.length / total : 1;
+}
+
 // The layout with only the open workers' places and heights, so the next pane given a closed one's
-// number opens at the bottom at the even height. The split is the page's, whoever is open.
+// number opens at the bottom at the even height. The split is the page's, whoever is open. The open
+// workers' weights are scaled to add up to their count, the units resizePair's quarter is in: two left
+// at a quarter each would otherwise be stuck there, neither able to give the other anything.
 export function keepOpen(layout: PaneLayout, open: readonly number[]): PaneLayout {
+  const scale = scaleOf(layout, open);
+  const length = Math.max(layout.weights.length, ...open.map((index) => index + 1));
   return {
     split: layout.split,
     order: layout.order.filter((index) => open.includes(index)),
-    weights: layout.weights.map((weight, index) => (open.includes(index) ? weight : null)),
+    weights: Array.from({ length }, (_, index) => (open.includes(index) ? weightOf(layout, index) * scale : null)),
   };
+}
+
+// The factor from a stored weight to a drawn one for the workers in `order` not folded.
+export function drawnScale(layout: PaneLayout, order: readonly number[], folded: (index: number) => boolean): number {
+  return scaleOf(layout, order.filter((index) => !folded(index)));
 }
 
 // Each worker's weight as drawn, in `order`: the open ones' scaled to add up to how many there are.
 // A flex grow under 1 in all hands out only that part of the free room, so a worker left alone at half
-// a share, beside a folded or closed one, would fill half the list and leave the rest blank.
+// a share, beside a folded one, would fill half the list and leave the rest blank.
 export function drawnWeights(layout: PaneLayout, order: readonly number[], folded: (index: number) => boolean): number[] {
-  const open = order.filter((index) => !folded(index));
-  const total = open.reduce((sum, index) => sum + weightOf(layout, index), 0);
-  const scale = total > 0 ? open.length / total : 1;
+  const scale = drawnScale(layout, order, folded);
   return order.map((index) => weightOf(layout, index) * (folded(index) ? 1 : scale));
+}
+
+// resizePair on two stored weights, clamped in drawn units, so beside a folded worker neither draws
+// under a quarter nor stops at one it does not draw at. The pair's stored sum is kept.
+export function resizeDrawn(grown: number, partner: number, delta: number, scale: number): [number, number] {
+  const [nextGrown, nextPartner] = resizePair(grown * scale, partner * scale, delta);
+  return [nextGrown / scale, nextPartner / scale];
 }
 
 // Weights by number with some of them set, the ones before a new number padded with the even share.
@@ -131,7 +151,8 @@ export function resizeLayout(layout: PaneLayout, order: readonly number[], folde
   if (focused === MAIN_INDEX) return { ...layout, split: clampSplit(layout.split + step * SPLIT_STEP) };
   const partner = resizePartner(order, folded, focused);
   if (partner === undefined) return undefined;
-  const [grown, given] = resizePair(weightOf(layout, focused), weightOf(layout, partner), step * WEIGHT_STEP);
+  const scale = drawnScale(layout, order, folded);
+  const [grown, given] = resizeDrawn(weightOf(layout, focused), weightOf(layout, partner), step * WEIGHT_STEP, scale);
   return { ...layout, weights: withWeights(layout.weights, [[focused, grown], [partner, given]]) };
 }
 

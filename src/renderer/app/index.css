@@ -148,8 +148,8 @@ body *:not(.xterm, .xterm *) {
   flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1));
 }
 
-/* Room at the foot for the edge, so the terminal and the screen end above it. */
-.workers > .pane:has(> .pane-resize:not([hidden])) {
+/* Room at the foot for the edge, so the terminal and the screen end above it. Zoom hides the edge. */
+.view-terminals:not(.zoom) .workers > .pane:has(> .pane-resize:not([hidden])) {
   padding-bottom: 8px;
 }
 

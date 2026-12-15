@@ -1,6 +1,6 @@
 import { createDropMarker } from '../board/drop-marker';
 import {
-  arrange, drawnWeights, keptOrder, moveTo, openBelow, resizeLayout, resizePair, splitAt, stepOrder, weightOf, withWeights,
+  arrange, drawnScale, drawnWeights, keptOrder, moveTo, openBelow, resizeDrawn, resizeLayout, splitAt, stepOrder, weightOf, withWeights,
 } from '../../shared/panes/pane-arrangement';
 import type { Page } from '../app/page';
 import { icon } from '../app/icons';
@@ -127,29 +127,35 @@ export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, 
     if (!commit || pointerY === undefined) return;
     page.layout.order = moveTo(page.panes.map((each) => each.index), pane.index, marker.rowUnder(drawnBoxes(), pointerY));
     drawArrangement(page);
+    fitPanes(page.panes);
     changed();
   });
 
   const edge = document.createElement('div');
   edge.className = 'pane-resize';
   pane.element.append(edge);
-  let drag: { startY: number; heightPerWeight: number; grown: number; partner: number; below: number; weights: (number | null)[] } | undefined;
+  // Only the pair's two weights are written, against the layout as it is now: a worker main closes
+  // mid-drag keeps the weight keepOpen took from it.
+  let drag: { startY: number; heightPerWeight: number; scale: number; grown: number; partner: number; below: number } | undefined;
+  const pairOpen = () => [pane.index, drag?.below].every((index) => page.panes.some((each) => each.index === index));
   onDrag(edge, (event) => {
-    const below = page.panes.find((each) => each.index === openBelow(page.panes.map((one) => one.index), foldedOn(page), pane.index));
+    const order = page.panes.map((one) => one.index);
+    const below = page.panes.find((each) => each.index === openBelow(order, foldedOn(page), pane.index));
     if (!below) return false;
     select(pane);
     const grown = weightOf(page.layout, pane.index);
     const partner = weightOf(page.layout, below.index);
+    const scale = drawnScale(page.layout, order, foldedOn(page));
     const height = pane.element.getBoundingClientRect().height + below.element.getBoundingClientRect().height;
-    drag = { startY: event.clientY, heightPerWeight: height / (grown + partner), grown, partner, below: below.index, weights: page.layout.weights };
+    drag = { startY: event.clientY, heightPerWeight: height / ((grown + partner) * scale), scale, grown, partner, below: below.index };
     return true;
   }, (event) => {
-    if (!drag) return;
-    const [grown, partner] = resizePair(drag.grown, drag.partner, (event.clientY - drag.startY) / drag.heightPerWeight);
-    page.layout.weights = withWeights(drag.weights, [[pane.index, grown], [drag.below, partner]]);
+    if (!drag || !pairOpen()) return;
+    const [grown, partner] = resizeDrawn(drag.grown, drag.partner, (event.clientY - drag.startY) / drag.heightPerWeight, drag.scale);
+    page.layout.weights = withWeights(page.layout.weights, [[pane.index, grown], [drag.below, partner]]);
     drawArrangement(page);
   }, (commit) => {
-    if (!commit && drag) page.layout.weights = drag.weights;
+    if (!commit && drag && pairOpen()) page.layout.weights = withWeights(page.layout.weights, [[pane.index, drag.grown], [drag.below, drag.partner]]);
     drag = undefined;
     drawArrangement(page);
     fitPanes(page.panes);
@@ -174,6 +180,7 @@ export function reorderFocused(page: Page, step: 1 | -1, changed: () => void): v
   if (!pane) return;
   page.layout.order = stepOrder(page.panes.map((each) => each.index), pane.index, step);
   drawArrangement(page);
+  fitPanes(page.panes);
   pane.element.scrollIntoView({ block: 'nearest' });
   changed();
 }

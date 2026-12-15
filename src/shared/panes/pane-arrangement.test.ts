@@ -96,8 +96,15 @@ describe('keptOrder', () => {
 describe('keepOpen', () => {
   it('drops the place and height of a worker that is not open, and keeps the split', () => {
     const layout = { split: 0.3, order: [2, 1], weights: [null, 1.5, 0.25] };
-    expect(keepOpen(layout, [1])).toEqual({ split: 0.3, order: [1], weights: [null, 1.5, null] });
+    expect(keepOpen(layout, [1, 2]).order).toEqual([2, 1]);
+    expect(keepOpen(layout, [1])).toEqual({ split: 0.3, order: [1], weights: [null, 1, null] });
     expect(keepOpen(layout, [])).toEqual({ split: 0.3, order: [], weights: [null, null, null] });
+  });
+
+  it('scales the open workers to add up to their count, so two left at a quarter can still be resized', () => {
+    const kept = keepOpen({ ...evenLayout(), weights: [null, 0.25, 0.25, 2.5] }, [1, 2]);
+    expect(kept.weights).toEqual([null, 1, 1, null]);
+    expect(resizeLayout(kept, [1, 2], () => false, 1, 1)?.weights).toEqual([null, 1.25, 0.75, null]);
   });
 });
 
@@ -123,10 +130,17 @@ describe('withWeights', () => {
 });
 
 describe('resizeLayout', () => {
-  const layout = { split: 0.5, order: [], weights: [] };
+  const layout = evenLayout();
 
   it('moves the split for main', () => {
     expect(resizeLayout(layout, [1, 2], () => false, 0, 1)?.split).toBeCloseTo(0.55);
+  });
+
+  it('clamps in drawn units beside a folded worker', () => {
+    const weights = resizeLayout({ ...evenLayout(), weights: [null, 0.5, 0.5, 2] }, [1, 2, 3], (index) => index === 3, 1, -1)?.weights;
+    expect(weights).toEqual([null, 0.375, 0.625, 2]);
+    expect(resizeLayout({ ...evenLayout(), weights: [null, 0.125, 0.875, 2] }, [1, 2, 3], (index) => index === 3, 1, -1)?.weights)
+      .toEqual([null, 0.125, 0.875, 2]);
   });
 
   it('trades a worker\'s height with its partner, and nobody to trade with is no change', () => {
@@ -165,8 +179,8 @@ describe('parseLayout', () => {
 
 describe('weightOf and clampSplit', () => {
   it('reads a missing weight as the even share', () => {
-    expect(weightOf({ split: 0.5, order: [], weights: [null, 2] }, 1)).toBe(2);
-    expect(weightOf({ split: 0.5, order: [], weights: [null, 2] }, 4)).toBe(1);
+    expect(weightOf({ ...evenLayout(), weights: [null, 2] }, 1)).toBe(2);
+    expect(weightOf({ ...evenLayout(), weights: [null, 2] }, 4)).toBe(1);
   });
 
   it('keeps a split off the edges', () => {
