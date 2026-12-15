@@ -43,20 +43,27 @@ function request(key: string, unit: string | null = null): SpawnRequest {
 // A host listening at `socketPath` that stops listening when it would exit, as pane-host-entry.ts's
 // does. `keys` are the shells it runs already, each in a scope named after its key's number; `stubborn`
 // is true for all of them, or names the one that outlives its kill. A spawn of a key in `fails` throws,
-// as one does in a host whose node-pty cannot start a shell.
-function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false, fails: string[] = []): void {
+// as one does in a host whose node-pty cannot start a shell. `fieldRule` keeps the idle rule of a host
+// already in the field, which never exits while an app is connected.
+function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false, fails: string[] = [], fieldRule = false): void {
   prepareHostSocket(process.platform, socketPath);
   const listener = net.createServer();
   const own: net.Socket[] = [];
+  let connected = false;
   const host = paneHostServer(({ key }) => {
     if (fails.includes(key)) throw new Error('posix_spawnp failed.');
     return endingShell(100, stubborn === true || stubborn === key, key);
   }, () => {
+    if (fieldRule && connected) return;
     listener.close();
     for (const socket of own) socket.destroy();
   }, build);
   keys.forEach((key, index) => host.receive({ type: 'spawn', ...request(key, `pane-${index}.scope`) }));
-  const accept = acceptApps(host);
+  const accept = acceptApps({
+    ...host,
+    connect: (answer, proof) => { connected = true; host.connect(answer, proof); },
+    disconnect: () => { connected = false; host.disconnect(); },
+  });
   listener.on('connection', (socket) => {
     own.push(socket);
     connections.push(socket);
@@ -206,7 +213,8 @@ describe('a pane host of another build', () => {
     const socketPath = socketOf();
     const kept = paneKey('/project', 1);
     const failing = paneKey('/project', 2);
-    startHost(socketPath, 'old', [kept], false, [failing]);
+    // A host in the field, which stays up under the app: the app has to replace it.
+    startHost(socketPath, 'old', [kept], false, [failing], true);
     let launched = 0;
     const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
     await client.ready;
@@ -216,9 +224,7 @@ describe('a pane host of another build', () => {
     const shell = client.spawn(request(failing));
     const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
     expect(await exited).toMatchObject({ exitCode: 127, unstarted: 'posix_spawnp failed.' });
-    expect(await client.replace()).toEqual({ outcome: 'replaced' });
-    expect(launched).toBe(1);
-    expect(client.runsOlderBuild()).toBe(false);
+    await until(() => launched === 1 && !client.runsOlderBuild());
   });
 
   it('is adopted when it is this build', async () => {
@@ -277,22 +283,43 @@ describe('a pane host of another build', () => {
     expect(lost).toEqual([]);
   });
 
+  it('stops once its last shell ends under an app that connected after a spawn in it failed', async () => {
+    const socketPath = socketOf();
+    const kept = paneKey('/project', 1);
+    const failing = paneKey('/project', 2);
+    const after = paneKey('/project', 3);
+    // Both spawned before this app connected, as under the app before it: the failure is told on connecting.
+    startHost(socketPath, 'new', [kept, failing], false, [failing, after]);
+    let launched = 0;
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: (message) => lost.push(message) });
+    await client.ready;
+    expect(client.liveKeys()).toEqual([kept]);
+    const reached = told(client);
+    client.killKept(kept);
+    await reached;
+    expect(launched).toBe(1);
+    const next = client.spawn(request(after));
+    await until(() => next.pid === 100);
+    expect(lost).toEqual([]);
+  });
+
   it('sends a spawn the next host also never answered on to the host after it', async () => {
     const socketPath = socketOf();
-    const [a, b, c] = [1, 2, 3].map((n) => paneKey('/project', n));
-    startHost(socketPath, 'new', [], false, [a]);
+    const [failsFirst, failsNext, starts] = [1, 2, 3].map((n) => paneKey('/project', n));
+    startHost(socketPath, 'new', [], false, [failsFirst]);
     let launched = 0;
     const client = paneHost({
       socket: socketPath, build: 'new', lost: () => undefined,
-      launch: () => { launched += 1; startHost(socketPath, 'new', [], false, launched === 1 ? [b] : []); },
+      launch: () => { launched += 1; startHost(socketPath, 'new', [], false, launched === 1 ? [failsNext] : []); },
     });
     await client.ready;
-    client.spawn(request(a));
-    client.spawn(request(b));
-    const third = client.spawn(request(c));
+    client.spawn(request(failsFirst));
+    client.spawn(request(failsNext));
+    const third = client.spawn(request(starts));
     await until(() => third.pid === 100);
     expect(launched).toBe(2);
-    expect(client.liveKeys()).toEqual([c]);
+    expect(client.liveKeys()).toEqual([starts]);
   });
 
   it('sends a kill made before the stopped host answered the spawn to the next, after that spawn', async () => {

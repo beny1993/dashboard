@@ -13,7 +13,7 @@ type Entry = { shell: PaneShell; request: SpawnRequest; copy: PaneScreenCopy; fo
 type Sender = (message: FromHost, sent?: () => void) => void;
 
 // Whether the host has no reason left to run (panes-decision-3): it holds no shell, and either no app is
-// connected to keep it for, or a spawn in it has failed since that app connected. A host whose spawns
+// connected to keep it for, or a spawn in it has failed. A host whose spawns
 // fail may run a node-pty or an environment a fresh one would not, and nothing is lost by its going;
 // the app reaches it again, which starts this build's.
 export function hostLeaves(shells: number, connected: boolean, spawnFailed: boolean): boolean {
@@ -26,9 +26,9 @@ export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
   let send: Sender | null = null;
   // Set once a failed spawn has decided the host goes: what arrives after is for the host after it.
   let leaving = false;
-  // A spawn has failed since the app connected: the host goes once it holds no shell, the last one
-  // ending after the failure included. Per connection, as the app reads it (pane-host-client.ts's
-  // leftEmpty), so a host that goes is never taken for a crash.
+  // A spawn in it has failed: the host goes once it holds no shell, the last one ending after the
+  // failure, or under a later app, included. Each arriving app is told it in `panes`, since the app
+  // reads a close as the host leaving only after a failure (pane-host-client.ts's leftEmpty).
   let failed = false;
 
   // A shell's exit, or a spawn's 127, told to the app; the host goes after it once it has no reason
@@ -82,13 +82,12 @@ export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
     // An app arriving is told every shell still running, then hears everything after.
     connect(sender: Sender, proof?: string): void {
       send = sender;
-      failed = false;
       const panes: Survivor[] = [...entries].map(([key, { shell, request, copy }]) => ({
         key, pid: shell.pid, file: request.file, args: request.args, cwd: request.cwd,
         cols: shell.cols, rows: shell.rows, foreground: foregroundName(shell) ?? '', screen: copy.replay(),
         unit: request.scope?.unit ?? undefined,
       }));
-      sender({ type: 'panes', panes, proof, build });
+      sender({ type: 'panes', panes, proof, build, spawnFailed: failed || undefined });
     },
     // The app went: quit, a crash, a restart. The shells stay. A host with nothing left to keep has no
     // reason to stay up, and the next app starts its own.

@@ -86,7 +86,7 @@ export function paneHost(options: {
   let replacing: Promise<HostReplace> | null = null;
   // Each spawn the host has not answered yet, with what was sent for its key since: a host that goes
   // for a failed spawn drops them all, and the next is sent them again. And whether a spawn has failed
-  // on this connection (pane-host-server.ts's hostLeaves).
+  // in the connected host, before this app connected included (pane-host-server.ts's hostLeaves).
   const unanswered = new Map<string, ToHost[]>();
   let spawnFailed = false;
   let changed = (): void => undefined;
@@ -191,7 +191,7 @@ export function paneHost(options: {
   }
 
   // The host went because a spawn in it failed and it held nothing (pane-host-server.ts's hostLeaves):
-  // a spawn failed on this connection, and it ran no kept shell nor one it had answered. Any other
+  // a spawn failed in it, and it ran no kept shell nor one it had answered. Any other
   // close is a crash, and stays lost: reached again, a host that crashes on connecting would be
   // launched forever.
   const leftEmpty = (): boolean => spawnFailed && kept.length === 0 && [...shells.values()].every(({ pid }) => pid === 0);
@@ -259,7 +259,7 @@ export function paneHost(options: {
           clearTimeout(silence);
           kept = message.panes;
           hostBuild = message.build;
-          spawnFailed = false;
+          spawnFailed = message.spawnFailed === true;
           connection = open;
           return resolve();
         }
