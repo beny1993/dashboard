@@ -182,7 +182,6 @@ export function toggleFold(page: Page, index: number): void {
   if (!pane || !isWorker(index)) return;
   pane.folded = !pane.folded;
   pane.element.classList.toggle('folded', pane.folded);
-  pane.element.dataset.label = paneLabel(index, undefined, paneName(pane));
   fitPanes(page);
   // Main is focused without setting page.focused first: its focusin is what records the arrival and
   // redraws the status bar, and it skips both when the page already names main.
@@ -192,20 +191,30 @@ export function toggleFold(page: Page, index: number): void {
   }
 }
 
-// A program's title for the pane, set or cleared. A folded worker's bar shows the pane's name, so it is
-// rewritten here, the one place a title changes, rather than by each writer. Says whether the name moved.
+// The name set into the top of the pane's frame (index.css's .pane::before), written again by every
+// change of what the pane is called: a title, main's name for it, a name you typed.
+export function relabel(pane: Pane): void {
+  pane.element.dataset.label = paneLabel(pane.index, undefined, paneName(pane));
+}
+
+// A program's title for the pane, set or cleared, and the frame's name with it. Says whether the name moved.
 export function setPaneTitle(pane: Pane, title: string | undefined): boolean {
   const before = paneName(pane);
   pane.title = title;
-  pane.element.dataset.label = paneLabel(pane.index, undefined, paneName(pane));
+  relabel(pane);
   return paneName(pane) !== before;
 }
 
-// What main called the pane, as its list of open panes says it, set or cleared, and the folded bar
-// rewritten with it as setPaneTitle does.
+// A name you typed on the pane, set or cleared, and the frame's name with it.
+export function setTypedName(pane: Pane, name: string | undefined): void {
+  pane.typedName = name;
+  relabel(pane);
+}
+
+// What main called the pane, as its list of open panes says it, set or cleared, and the frame's name with it.
 export function setTaskName(pane: Pane, name: string | undefined): void {
   pane.taskName = name;
-  pane.element.dataset.label = paneLabel(pane.index, undefined, paneName(pane));
+  relabel(pane);
 }
 
 // A pane whose shell exited, made ready for the next one. xterm's reset leaves its markers standing, so
@@ -446,6 +455,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       index, element: container, terminal, fit, exited: false, bell: 'quiet', lastPrintedAt: 0, printWidths: widths,
       flow: writeFlow((paused) => (paused ? options.bridge.pauseOutput(id) : options.bridge.resumeOutput(id))),
     };
+    relabel(pane);
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
@@ -712,6 +722,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     page.chat = chat;
     const main = document.createElement('div');
     main.className = 'main-chat';
+    // Framed and named like the panes beside it (index.css's frame).
+    main.dataset.label = paneLabel(MAIN_INDEX);
     main.append(chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
     view.prepend(main);

@@ -131,7 +131,7 @@ export function droppedPathsText(paths: string[], shellCommand: string): string 
 // reads a bare `nvim` forever. `titlestring` is set with it because nvim's own default title is
 // `board.json (/Users/you/project) - Nvim` — the folder you are already in, and a second "Nvim" after
 // the one paneLabel puts at the front — and the status bar is one line with no room for it. `%t` is
-// the file's tail, so the pane reads `nvim · board.json`. `-c` runs after the user's config, so it
+// the file's tail, so the pane reads `board.json · nvim`. `-c` runs after the user's config, so it
 // wins over a config that left 'title' off or set a titlestring of its own.
 export function editorArguments(shellCommand: string, socket: string): string[] {
   return asPaneProcess(shellCommand, `nvim --listen ${programWord(socket, shellCommand)} `

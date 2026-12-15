@@ -35,9 +35,9 @@ export type LinesLedger = {
 };
 
 export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
-  // The id, label (with the name main gave the pane) and state that lead both pane list's line and
-  // pane status's, the state followed by
-  // the model its worker was started on, or switched to since (pane.model), when one was chosen.
+  // The id, label (led by the name main gave the pane) and state that lead both pane list's line and
+  // pane status's, the state followed by the model its worker was started on, or switched to since
+  // (pane.model), when one was chosen.
   function paneHead(id: string): string {
     const model = ports.modelOf(id);
     return `${id}\t${paneLabel(paneFromId(id).index, undefined, ports.taskNameOf(id))}\t${ledger.stateOf(id)}${model === null ? '' : ` on ${model}`}`;
@@ -93,7 +93,7 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
 
   // A pane holding main's worker that no run started this launch (resumed after a restart, a shipped
   // card, a Claude handed work) follows the ones that were, under the main it reports to (mainOf), with
-  // no prompt to say what it is about.
+  // no prompt to say what it is about: only its name, if main gave it one.
   function workers(): DispatchedWorker[] {
     const { dispatched } = ledger;
     const slots = new Map(ports.openSlots().map((each) => [each.slot, { name: each.name, open: ports.openPanes(each.slot) }]));
@@ -105,7 +105,9 @@ export function sessionLines(ports: LinesPorts, ledger: LinesLedger) {
       const page = slots.get(slot);
       if (page === undefined || !page.open.includes(index)) return [];
       const said = ledger.said(id);
-      const row = { id, dispatcher, project: page.name, name: ledger.nameOfPane(id), about };
+      // What main named the pane (a card's title, --name) says what it is about over the prompt's words,
+      // and is the only thing that does for one restored from its card.
+      const row = { id, dispatcher, project: page.name, name: ledger.nameOfPane(id), about: ports.taskNameOf(id) ?? about };
       // Only a worker at work is ever silent (silentAtWork), so a stall outranks nothing else.
       const silent = ledger.silentAtWork(id);
       if (silent !== null) return [{ ...row, status: 'stalled' as const, detail: stalledState(silent), silentSince: silent.since }];

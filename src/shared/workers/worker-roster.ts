@@ -98,7 +98,7 @@ export function workerAbout(prompt: string): string {
   return words.length > ABOUT_WORDS ? `${words.slice(0, ABOUT_WORDS).join(' ')}…` : words.join(' ');
 }
 
-// What main calls the pane it starts work in (terminals.ts's taskName makes it a label): a card's
+// What main calls the pane it starts work in (terminals.ts's paneTaskLabel makes it a label): a card's
 // title, a review's saying it is one so it reads apart from the pane that worked the card.
 export function cardPaneName(card: { title: string; reviewing: boolean }): string {
   return card.reviewing ? `review: ${card.title}` : card.title;
@@ -148,13 +148,13 @@ export function workersHeading(workers: readonly DispatchedWorker[], queued: num
 
 // The popup's rows: the states in ORDER, each in the order main gave them. Choosing one answers with
 // its pane id. A worker whose session has used the prompt cache says whether it is still warm, from
-// `caches` (the usage sweep's).
+// `caches` (the usage sweep's). Its name leads with what it is about, as every pane label does.
 export function workerRows(workers: readonly DispatchedWorker[], caches: Readonly<Record<string, CacheUse>>, now: number): SearchRow<string>[] {
   return workers.toSorted((one, other) => ORDER.indexOf(one.status) - ORDER.indexOf(other.status)).map((worker) => {
     const cache = caches[worker.id];
     return {
-      name: `${worker.project} · ${paneLabel(paneFromId(worker.id).index)}`,
-      detail: [worker.detail ?? worker.status, cache && cacheWarmth(cache, now).text, worker.about].filter(Boolean).join(' · '),
+      name: `${worker.project} · ${paneLabel(paneFromId(worker.id).index, undefined, worker.about || undefined)}`,
+      detail: [worker.detail ?? worker.status, cache && cacheWarmth(cache, now).text].filter(Boolean).join(' · '),
       choice: worker.id,
     };
   });

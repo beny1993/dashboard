@@ -473,10 +473,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
     const asked = projectAsked(asker, command.project, ports.findProject);
     if (isRefused(asked)) return asked;
-    const { project, first, after, prompt, card, worktree, from, as, choice } = command;
+    const { project, first, after, prompt, card, worktree, from, as, choice, name } = command;
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked.path ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice },
+      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }) },
     });
   }
 

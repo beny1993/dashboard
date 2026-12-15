@@ -53,3 +53,8 @@ One line per merged change: date and why.
   spawn-helper without its exec bit, so the node-pty patch sets it
 - 2026-12-15 — A worker pane is named for the task main gave it (card title, `--name` or the
   prompt's first words): every pane main started read `terminal 2`, `terminal 3`
+- 2026-12-15 — The task name leads a pane's label (`fix the login · terminal 3`) and a card's pane
+  the pane host kept through a restart is named from its card: Benyamin's build read
+  `terminal 3 · review: …` and `terminal 2` for a pane kept from before the restart
+- 2026-12-15 — Each pane and main is a framed box with its name in the top line, the focused
+  one's in the accent colour: the name had nowhere to show on an open worker

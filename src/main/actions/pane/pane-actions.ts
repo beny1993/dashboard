@@ -3,7 +3,7 @@ import { screenKey } from '../../../shared/workers/screen-key';
 import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 import { agentStartEntry } from '../../../shared/app/log-entry';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
-import { paneFromId, terminalId } from '../../../shared/panes/terminals';
+import { paneFromId, paneTaskLabel, terminalId } from '../../../shared/panes/terminals';
 import { bind, type BoundAction } from '../action';
 import { paneClose, type PaneClosePorts } from './close';
 import { paneDispatch, type PaneDispatchPorts } from './dispatch';
@@ -20,7 +20,7 @@ import { paneModel, type PaneModelPorts } from './model';
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
   & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
-  & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
+  & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
     // Main's claim on each pane: the main its worker reports to.
@@ -49,7 +49,7 @@ export type PaneActions = {
   // The model the pane's agent was started on, or switched to since (pane.model), when one was chosen,
   // for pane list and pane status.
   modelOf(id: string): string | null;
-  // What main called each pane it started work in (taskName), by pane id, for every screen's bar.
+  // What main called each pane it started work in (paneTaskLabel), by pane id, for every screen's bar.
   names(): Record<string, string>;
   nameOf(id: string): string | undefined;
   // The pane let go of for good (main's dropPane): a later pane at its id starts on no model and no name.
@@ -128,6 +128,10 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       hasCommand: (id) => main.commands.has(id),
       reserve: (id, directory) => main.commands.set(id, { args: [], directory }),
       dispatch: dispatch.call,
+      name(id, name) {
+        const named = paneTaskLabel(name);
+        if (named !== undefined) names.set(id, named);
+      },
       // A worker screen comes back without a dispatch, so its model is read off what it started on.
       screensBack(slot, projectPath) {
         const back = main.screensBack(slot, projectPath);

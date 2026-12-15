@@ -19,7 +19,7 @@ import { isWorker } from '../../shared/panes/terminals';
 // open panes says it (OpenProjects' names); `title` is what the program in it set,
 // through the escape sequence every shell writes on every prompt, and dies with the program — the
 // exit handler in renderer.ts drops it, because nvim's own reset on the way out never arrives. Which of
-// the two wins is paneName's, in terminals.ts, beside the label they end up in — this only holds them.
+// the three wins is paneName's, in terminals.ts, beside the label they end up in — this only holds them.
 // `bell` is whether the pane is asking for you and whether its banner has already gone out, so a pane
 // that rings ten times does not raise ten of them.
 // `bellTimer` is the one verdict a pane has pending on its own bell, held so a second ring inside the

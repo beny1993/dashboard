@@ -16,6 +16,10 @@ html, body {
   --status-bar-height: 30px;
   /* What a view, a pane or the board paints under itself: the colour the root has already painted. */
   --layer-background: var(--background);
+  /* A pane's frame: the row its top line and name sit in, which is what a terminal gives up for it,
+     and the gap between two frames. */
+  --frame-row: 18px;
+  --frame-gap: 6px;
 }
 
 /* See-through (an opacity under 1 in settings.json): the root alone paints the background, at that
@@ -110,7 +114,8 @@ body *:not(.xterm, .xterm *) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  gap: 2px;
+  gap: var(--frame-gap);
+  padding: var(--frame-gap);
 }
 
 .main-chat {
@@ -124,20 +129,22 @@ body *:not(.xterm, .xterm *) {
   grid-column: 2;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--frame-gap);
   min-height: 0;
   overflow-y: auto;
 }
 
 .workers > .pane {
   position: relative;
-  flex: 1 0 calc((100% - 4px) / 3);
+  /* A content-box basis, so the frame's padding comes off it: three frames and their gaps fill the column. */
+  flex: 1 0 calc((100% - 2 * var(--frame-gap)) / 3 - var(--frame-row) - 3px);
 }
 
-/* A worker folded to its name: one bar, its terminal hidden, and its room shared by the workers left
-   open, which grow into it. A click on the bar opens it again. */
+/* A worker folded to its name: its frame's top line alone, its terminal hidden, and its room shared by
+   the workers left open, which grow into it. A click on the line opens it again. */
 .workers > .pane.folded {
-  flex: 0 0 26px;
+  flex: 0 0 0;
+  padding-bottom: 0;
   cursor: pointer;
 }
 
@@ -145,18 +152,16 @@ body *:not(.xterm, .xterm *) {
   display: none;
 }
 
-.workers > .pane.folded::before {
-  content: attr(data-label);
-  display: block;
-  padding: 3px 8px;
-  color: var(--muted);
-  font-size: 12px;
+.workers > .pane.folded::after {
+  bottom: auto;
+  border-width: 1px 0 0;
+  border-radius: 0;
 }
 
 /* A worker's fold and close buttons, in its top right corner while the pointer is over it. */
 .pane-controls {
   position: absolute;
-  top: 4px;
+  top: calc(var(--frame-row) + 4px);
   right: 6px;
   z-index: 2;
   display: flex;
@@ -599,22 +604,61 @@ body *:not(.xterm, .xterm *) {
   min-height: 0;
   overflow: hidden;
   background: var(--layer-background);
-  padding: 2px;
 }
 
-.pane:focus-within {
-  outline: var(--focus-outline);
-  outline-offset: -1px;
+/* Each pane and main a framed box, its name set into the top line at the left, `┌ name ───┐`. The
+   frame is drawn over the padding (::after), never over the terminal: content-box padding is what the
+   fit addon leaves out, so the terminal gives up one row, the name's, and the width of the sides.
+   Dimmed, and the accent on the one with the keyboard. */
+.pane, .main-chat {
+  --frame: var(--line);
+  position: relative;
+  padding: var(--frame-row) 3px 3px;
 }
 
-/* What a worker's hooks last said: waiting on a permission, or its turn over. Inside the box, so it
-   reads beside the focus outline rather than fighting it. */
+.pane::before, .main-chat::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 0;
+  left: 10px;
+  z-index: 3;
+  max-width: calc(100% - 20px);
+  padding: 0 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--frame-row);
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--layer-background);
+  pointer-events: none;
+}
+
+.pane::after, .main-chat::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--frame-row) / 2) 0 0;
+  z-index: 2;
+  border: 1px solid var(--frame);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* What a worker's hooks last said: waiting on a permission, or its turn over, in its frame. */
 .pane[data-mark="blocked"] {
-  box-shadow: inset 0 0 0 1px var(--yellow);
+  --frame: var(--yellow);
 }
 
 .pane[data-mark="done"] {
-  box-shadow: inset 0 0 0 1px var(--green);
+  --frame: var(--green);
+}
+
+.pane:focus-within, .main-chat:focus-within {
+  --frame: var(--blue);
+}
+
+.pane:focus-within::before, .main-chat:focus-within::before {
+  color: var(--blue);
 }
 
 /* Zoom: the view is marked, and the pane holding the keyboard covers the whole of it, the worker list

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  paneLabel, paneName, sizeOfPane, taskName, startsEditor, terminalId, workersOfSlot,
+  paneLabel, paneName, sizeOfPane, paneTaskLabel, startsEditor, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -27,13 +27,13 @@ describe('paneLabel', () => {
   // sentence that refuses to close a project — and it is numbered below the terminals.
   it('calls the editor nvim rather than a sixth terminal', () => {
     expect(paneLabel(EDITOR_INDEX)).toBe('nvim');
-    expect(paneLabel(EDITOR_INDEX, undefined, 'board.json')).toBe('nvim · board.json');
+    expect(paneLabel(EDITOR_INDEX, undefined, 'board.json')).toBe('board.json · nvim');
   });
 
-  it('adds the name after the branch, and reads without one', () => {
-    expect(paneLabel(2, undefined, 'dev server')).toBe('terminal 3 · dev server');
+  it('leads with the name, then the number and branch, and reads without one', () => {
+    expect(paneLabel(2, undefined, 'dev server')).toBe('dev server · terminal 3');
     expect(paneLabel(2, 'panes-name-themselves', 'dev server'))
-      .toBe('terminal 3 · panes-name-themselves · dev server');
+      .toBe('dev server · terminal 3 · panes-name-themselves');
   });
 });
 
@@ -103,18 +103,19 @@ describe('paneName, with the name main gave the pane', () => {
   });
 });
 
-describe('taskName', () => {
+describe('paneTaskLabel', () => {
   it('is one line with no tabs, so it prints as a label and a pane list column', () => {
-    expect(taskName('Fix\tthe\nlogin\u0007  page ')).toBe('Fix the login page');
+    expect(paneTaskLabel('Fix\tthe\nlogin\u0007  page ')).toBe('Fix the login page');
+    expect(paneTaskLabel('fix \u202Enigol\u200B')).toBe('fix nigol');
   });
 
   it('is cut like any name', () => {
-    expect(taskName('a'.repeat(50))).toBe(`${'a'.repeat(39)}…`);
+    expect(paneTaskLabel('a'.repeat(50))).toBe(`${'a'.repeat(39)}…`);
   });
 
   it('is nothing for nothing', () => {
-    expect(taskName(null)).toBeUndefined();
-    expect(taskName(' \n ')).toBeUndefined();
+    expect(paneTaskLabel(null)).toBeUndefined();
+    expect(paneTaskLabel(' \n ')).toBeUndefined();
   });
 });
 

@@ -1,6 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { agentArguments, agentResumeArguments } from '../../../shared/panes/shell';
-import { isPaneId, paneFromId, taskName } from '../../../shared/panes/terminals';
+import { isPaneId, paneFromId, paneTaskLabel } from '../../../shared/panes/terminals';
 import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName } from '../../workers/dispatch';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { defaultPaneKind } from '../../workers/pane-kind';
@@ -35,7 +35,7 @@ export type PaneDispatchInput = {
   as: PaneKind | null;
   // The model, effort and mode main chose, none for a door that chooses nothing (startChoice).
   choice: WorkerChoice;
-  // What the pane is called while the agent works there (taskName): a card's title, `pane start
+  // What the pane is called while the agent works there (paneTaskLabel): a card's title, `pane start
   // --name` or its prompt's first words; null for none, as New Claude and a plain worker's resume have.
   name: string | null;
 };
@@ -121,7 +121,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);
   const choice = startChoice(input, ports);
-  ports.starting(id, projectPath, dispatcherPath, choice.model, taskName(input.name));
+  ports.starting(id, projectPath, dispatcherPath, choice.model, paneTaskLabel(input.name));
   if (resume !== null) ports.ranAs(resume, kind);
   if (kind === 'terminal') {
     ports.terminal(id, directory, terminalArguments(ports, input, index, choice));

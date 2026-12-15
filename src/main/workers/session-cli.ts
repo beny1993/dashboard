@@ -11,7 +11,7 @@ import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../..
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
-import { isCommandPaneId } from '../../shared/panes/terminals';
+import { isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
@@ -229,8 +229,10 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
-  const name = flags.get('name')?.trim();
-  if (name === '') return refuse('--name needs the few words the pane is called by');
+  // Cleaned here, where it enters, so a queued one lists as the pane's bar will show it.
+  const typedName = flags.get('name');
+  const name = typedName === undefined ? undefined : paneTaskLabel(typedName);
+  if (typedName !== undefined && name === undefined) return refuse('--name needs the few words the pane is called by');
   const prompt = read.positional.join(' ');
   if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
   return { prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice, ...(name === undefined ? {} : { name }) };

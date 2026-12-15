@@ -516,7 +516,7 @@ Folders: `src/main/workers/`, `src/shared/workers/`.
   before it pushes and tell main the commit it pushed, since a later one may push to that base. A
   worker still making its worktree is not named yet.
 - Given `pane start --name "cache study" "research the cache"`, when it starts in 2:2, then 2:2's
-  bar, the status bar and `pane list` call it `terminal 3 · cache study`; with no `--name` it is
+  bar, the status bar and `pane list` call it `cache study · terminal 3`; with no `--name` it is
   `research the cache`, and with `--card` the card's title. A queued start keeps its `--name`.
 - Given a merge request's branch `fix-login` on the project's remote, when `pane start --worktree
   --from fix-login "review it"` runs, then the app fetches the base's remote, makes a throwaway at

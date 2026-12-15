@@ -48,6 +48,9 @@ export type PaneRestorePorts = {
   realPath(path: string): string;
   // The card's record names the pane again (worktree-keeper.ts's givePane).
   givePane(entry: WorktreeEntry, index: number): void;
+  // What main calls the pane (pane-actions.ts's names): a card's pane kept or brought back without a
+  // dispatch is named for its card, as one resumed through pane.dispatch is.
+  name(id: string, name: string): void;
   mainsWorkers: Pick<Map<string, string>, 'set'>;
   hasCommand(id: string): boolean;
   // What the pane runs, announced to every screen when the pane is new.
@@ -79,7 +82,10 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       const pane = adoptedPane(survivor, saved, ports.worktrees(), ports.panesBeforeLaunch, ports.realPath);
       ports.setPaneCommand(id, pane.command);
       ports.listenTo(id, shell, survivor.file, survivor.unit);
-      if (pane.card !== undefined) ports.givePane(pane.card, index);
+      if (pane.card !== undefined) {
+        ports.givePane(pane.card, index);
+        ports.name(id, cardPaneName(pane.card));
+      }
       if (pane.worker && saved !== null) ports.mainsWorkers.set(id, workerDispatcher(saved, projectPath));
     }
 
@@ -121,7 +127,10 @@ export const paneRestore = action<PaneRestorePorts, PaneRestoreInput, { output: 
       }
       if (back.dispatcherPath !== null) ports.mainsWorkers.set(id, back.dispatcherPath);
       const card = agentToResume(ports.worktrees(), ports.panesBeforeLaunch, back, projectPath, back.index, ports.realPath);
-      if (card !== undefined) ports.givePane(card, back.index);
+      if (card !== undefined) {
+        ports.givePane(card, back.index);
+        ports.name(id, cardPaneName(card));
+      }
     }
 
     const refusals = (await Promise.all(started)).filter(isRefused);

@@ -52,8 +52,8 @@ until you type its first prompt: your own Claude, not main's worker
 (workers-decision-7). Neither half takes the keyboard when clicked; the
 new pane takes it once it opens. The close key, or the cross in a worker's corner,
 closes it, asking first if something still runs in it; the fold key, or the
-arrow beside the cross, folds it to its name so the others share its room, and a
-click on the name or moving to it opens it again. The first focus key is main
+arrow beside the cross, folds it to its frame's top line so the others share its
+room, and a click on that line or moving to it opens it again. The first focus key is main
 and the next eight count down the list; past those, the down and up keys walk
 it, and it scrolls to keep the pane you are in in sight.
 
@@ -76,20 +76,30 @@ wrong place. When the pane is running a Claude Code agent the status bar also
 says what that agent has cost in tokens so far, read out of Claude Code's own
 logs on this machine — nothing is asked of any server.
 
+Each pane, and main, is drawn as its own framed box with a small gap between
+them, its name set into the top line at the left (`┌ fix the login · terminal 3
+───┐`). That row is all a terminal gives up for it. The frame and name of the pane
+with the keyboard are in the accent colour, the others dimmed; a worker that is
+waiting on you or done colours its frame yellow or green. A folded worker is its
+frame's top line alone.
+
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
 can be told to say what it is working on — and the name key names one yourself,
 which beats the title and lasts across a restart. A pane main starts work in is
-named for that work, over the title and under a name you typed: a shipped card's
-title (`review: <title>` for its review), else `pane start --name`, else the first
-words of the prompt's first line. `pane list` and `pane status` print the same
-name in their label column. Main forgets it when the pane closes or the next
-start there names nothing; after a restart a card's agent is named again from its
-card, any other worker is not. Leave the box empty to go back to main's name, else
-the title. A title goes when the program that set it exits, so a
-pane waiting on Enter to restart is back to its number. A long name is cut to
-what the line has room for. The number stays in front of both, because the focus
-keys are numbered.
+named for that work, over the title and under a name you typed: `pane start
+--name`, else a shipped card's title (`review: <title>` for its review), else the
+first words of the prompt's first line. `pane list` and `pane status` print the
+same name in their label column. Main forgets it when the pane closes or the
+next start there names nothing; after a restart a card's agent is named again
+from its card, whether the pane host kept it or its screen came back, any other
+worker is not. Leave the box empty to go back to main's name, else the title. A
+title goes when the program that set it exits, so a pane waiting on Enter to
+restart is back to main's name, or its number when it has none. A long name is
+cut to what the line has room for. The name leads the label, `review: fix the
+login · terminal 3`, so a narrow frame keeps it; the number stays beside it,
+because the focus keys are numbered. The workers popup's rows lead with it the
+same way.
 
 A pane that rings the terminal bell to ask for you puts a pulsing red dot on its
 project along the top, turns that name yellow, and raises a system notification

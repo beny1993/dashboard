@@ -65,7 +65,7 @@ export function modeLabel(page: StatusPage): string {
   }
   // nvim names the pane after whatever file it has open, through the same title escape sequence a
   // shell uses, so this goes through paneLabel like every other pane rather than answering a bare
-  // 'nvim'. Say it here and not there, and the manager's row reads `nvim · board.json` while the
+  // 'nvim'. Say it here and not there, and the manager's row reads `board.json · nvim` while the
   // status bar on that very screen says `nvim` — one pane with two answers.
   if (page.mode === 'nvim') return paneLabel(EDITOR_INDEX, undefined, page.editorName);
   if (page.mode === 'board') return `board · ${page.boardLabel}`;
