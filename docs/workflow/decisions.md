@@ -39,13 +39,13 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   machine's corepack cache: corepack 0.28.2 cannot verify the signature on a pnpm downloaded since
   its keys rotated, and fails with `Cannot find matching keyid`, so a newer pin breaks every `pnpm`
   command here until corepack is upgraded.
-- Every pnpm setting (`nodeLinker`, `overrides`, `onlyBuiltDependencies`, `supportedArchitectures`)
-  lives in `pnpm-workspace.yaml`, not `.npmrc` or a `pnpm` block in `package.json`. pnpm 10 reads
-  all three places; pnpm 11 reads only `pnpm-workspace.yaml`. With `node-linker=hoisted` in
-  `.npmrc`, `pnpm config get node-linker` answered `hoisted` under 10.33.3 and `undefined` under
-  11.24.0, and 11's `install --frozen-lockfile` stopped with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`
-  because it no longer saw `package.json`'s overrides. Kept there, a later bump to 11 installs the
-  same layout with the same overrides and build allowlist.
+- Every pnpm setting (`nodeLinker`, `overrides`, `onlyBuiltDependencies`, `supportedArchitectures`,
+  `sideEffectsCache`) lives in `pnpm-workspace.yaml`, not `.npmrc` or a `pnpm` block in
+  `package.json`. pnpm 10 reads all three places; pnpm 11 reads only `pnpm-workspace.yaml`. With
+  `node-linker=hoisted` in `.npmrc`, `pnpm config get node-linker` answered `hoisted` under 10.33.3
+  and `undefined` under 11.24.0, and 11's `install --frozen-lockfile` stopped with
+  `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` because it no longer saw `package.json`'s overrides. Kept
+  there, a later bump to 11 installs the same layout with the same overrides and build allowlist.
 - `onlyBuiltDependencies` names the packages whose npm lock entry had an install script: `node-pty`
   (builds `pty.node` on Linux), `electron-winstaller` (picks the 7-Zip build the Squirrel maker uses
   on Windows) and `fsevents` (a mac only). Electron 45 has no install script: it downloads its
@@ -73,6 +73,23 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   loads node-pty from `app.asar.unpacked`, found no `spawn-helper` and no shell started in the
   installed mac app (panes README). It also sets the exec bit on the prebuilt mac `spawn-helper`s,
   which the 1.1.0 tarball ships as 0644. Drop it once a node-pty release fixes both.
+- A root `postinstall` (`scripts/node-pty-exec-bit.mjs`) sets the prebuilt mac `spawn-helper`s,
+  and `build/Release/spawn-helper` when there is one, to 0755 after every install. The patch alone
+  holds only for the first install: an install on top of an existing `node_modules` sets them back
+  to the tarball's 0644 without rewriting them (same inode, same mtime). Measured on 2026-12-15,
+  Linux, pnpm 10.33.3: `rm -rf node_modules/node-pty && pnpm install --frozen-lockfile` gave 0755,
+  a second install on top gave 0644; with the `postinstall`, three in a row all end at 0755. On a
+  mac a 0644 helper starts no shell (`posix_spawnp failed`), and `scripts/release.sh` installs on
+  top of an existing `node_modules`, so v2.75.0 and v2.75.1 both needed node-pty removed by hand.
+  CI never saw it, its install being the first. Drop it with the patch's mode hunks, once a
+  node-pty release ships the helpers at 0755.
+- `sideEffectsCache: false` keeps node-pty a private copy in each `node_modules`. With the cache on,
+  a fresh node-pty is restored from the store as hard links (link count 5 here, the store and other
+  checkouts), and the second install's reset to 0644 goes through them: one install on top of
+  another took the bit off the helpers in every checkout sharing them. With it off the files are
+  copies (link count 1), the reset reaches only that checkout, and its `postinstall` puts the bit
+  back. The cost: node-pty's install script runs on every install, about 2 s on Linux; an install
+  on top rebuilds node-pty with the cache on too, so only a fresh checkout pays it.
 
 ## workflow-decision-4: Releases build on GitHub Actions, unsigned, with no new dependency
 

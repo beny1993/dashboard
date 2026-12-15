@@ -55,3 +55,7 @@ One line per merged change: date and why.
   on the status bar with a row to replace it while it does (panes-decision-3): a kept 2.72 host ran
   its old node-pty under 2.74 and every new terminal ended with 127. A host of any build stops
   itself once it holds no shell after a spawn in it failed, and the app starts a new one
+- 2026-12-15 — Panes are resized, moved and reordered with the mouse and by key, and the layout is
+  kept in the session (panes-decision-4): the split was fixed at half and the list at number order
+- 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:
+  a root `postinstall` sets the spawn-helpers' exec bit that the install took off

@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.75.1 (2026-12-15)
+
+### What's new
+
+- Plain terminals start in the installed app: node-pty finds its spawn-helper from app.asar.unpacked
+- Cmd+= and Cmd+- zoom the whole window, Cmd+0 resets it
+- Plain terminals start as login shells, so Homebrew tools like lazygit are found
+- node-pty's spawn-helper loses its exec bit on install, in worktrees and maybe in the packaged app
+- A warm pnpm cache restores node-pty without the spawn-helper exec bit
+- Chat: a background Bash row reads poorly, and closing its popup opens a second one
+
+### What's Changed
+* Turn off pnpm's side-effects cache so a stale node-pty build is not restored by @naeemba in https://github.com/naeemba/dashboard/pull/635
+* Chat: name a background command by its call, and close its sheet on a click beside by @naeemba in https://github.com/naeemba/dashboard/pull/636
+
+
+**Full Changelog**: https://github.com/naeemba/dashboard/compare/v2.75.0...v2.75.1
+
 ## v2.75.0 (2026-12-15)
 
 ### What's Changed

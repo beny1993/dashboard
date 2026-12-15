@@ -1,18 +1,19 @@
-import { taskDetail, usageParts, type ChatTask } from '../../shared/chat/chat-tasks';
+import { taskDetail, taskName, usageParts, type ChatTask } from '../../shared/chat/chat-tasks';
 import { agentCount, heldWorkflowRow, panelUpdate, phaseMark, workflowRows, type PhaseMark, type WorkflowAgentState } from '../../shared/chat/chat-workflow';
 import { clampIndex } from '../../shared/app/clamp-index';
 import type { Transcript } from '../../shared/chat/chat-transcript';
 import { piece } from './chat-foot-view';
-import { viewerOverlay } from '../app/overlay';
+import { viewerOverlay, type ClosedBy } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 
 // One running workflow over the screen, kept up while it runs: its phases with how far each got,
 // and the agents of the phase picked, each with its model, tokens and time. Up and Down walk the
 // phases and, while it runs, a last row that stops it on Enter; a click on a row picks it and does
 // what Enter does there. Escape goes back where it was opened from: the agents key's list when it
-// was opened from there or from the workflow's strip row, the box from the workflow key.
+// was opened from there or from the workflow's strip row, the box from the workflow key. A click
+// beside it always goes back to the box.
 export type WorkflowView = {
-  open(task: ChatTask, closed?: () => void): void;
+  open(task: ChatTask, closed?: (by: ClosedBy) => void): void;
   // The transcript changed: the open panel follows it.
   update(): void;
 };
@@ -23,7 +24,7 @@ const AGENT_GLYPH: Record<WorkflowAgentState, string> = { done: '✓', failed: '
 export function createWorkflowView(transcript: () => Transcript, stop: (task: ChatTask) => void, back: () => void): WorkflowView {
   let redraw: (() => void) | null = null;
 
-  function open(opened: ChatTask, closed = back): void {
+  function open(opened: ChatTask, closed: (by: ClosedBy) => void = back): void {
     const sheet = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'chat-agent-title';
@@ -40,7 +41,7 @@ export function createWorkflowView(transcript: () => Transcript, stop: (task: Ch
 
     function draw(): void {
       const list = task.workflow?.phases ?? [];
-      title.textContent = [task.description || task.kind, taskDetail(task), ...(live ? [] : ['ended'])].join(' · ');
+      title.textContent = [taskName(task), taskDetail(task), ...(live ? [] : ['ended'])].join(' · ');
       phases.replaceChildren(...list.map((phase, index) => {
         const { done, total } = agentCount([phase]);
         return row('chat-workflow-phase', `${PHASE_GLYPH[phaseMark(phase)]} ${phase.title}${total > 0 ? ` ${done}/${total}` : ''}`, index);
@@ -85,9 +86,9 @@ export function createWorkflowView(transcript: () => Transcript, stop: (task: Ch
       draw();
     };
     viewerOverlay('chat-agent', sheet, {
-      closed: () => {
+      closed: (by) => {
         redraw = null;
-        closed();
+        closed(by);
       },
       enter,
       keys: (event) => {

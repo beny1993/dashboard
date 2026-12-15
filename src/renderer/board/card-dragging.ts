@@ -1,6 +1,6 @@
 import { dropCard, selectionOf, type Board, type Card, type Change, type Selection } from '../../shared/board/board';
 import { realRow } from './board-filter';
-import { createDropMarker } from './drop-marker';
+import { createDropMarker } from '../app/drop-marker';
 
 // What the drag reads off the board it is on, and the moves it hands back. Getters rather than values:
 // the board, the rows the filter keeps and whether it is busy all change between one drag event and
@@ -25,7 +25,7 @@ export type CardDragging = {
 // The mouse half of the board, native drag and drop rather than a gesture spelled out of pointer
 // events: Chromium draws the card under the cursor, ends the drag when you let go anywhere, and gives
 // up on Escape, none of which is worth writing again. The listeners and the drop's lookup live here;
-// which gap a pointer names is decided in board-drag.ts, and the move itself is board.ts's dropCard.
+// which gap a pointer names is decided in drop-row.ts, and the move itself is board.ts's dropCard.
 export function createCardDragging(ports: CardDraggingPorts): CardDragging {
   // The line that says where a dragged card would land.
   const dropMarker = createDropMarker();
@@ -75,7 +75,7 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
     const board = ports.board();
     const at = selectionOf(board, id);
     if (!at) return ports.onNotice('That card belongs to another project — a card stays on the board it was made on');
-    const row = realRow(ports.visible(), columnIndex, dropMarker.rowUnder(list, event.clientY), board.columns[columnIndex].cards.length);
+    const row = realRow(ports.visible(), columnIndex, dropMarker.rowUnder([...list.children], event.clientY), board.columns[columnIndex].cards.length);
     ports.move(at, dropCard(board, at, columnIndex, row));
   }
 
@@ -105,7 +105,7 @@ export function createCardDragging(ports: CardDraggingPorts): CardDragging {
       }
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-      dropMarker.markSoon(list, event.clientY);
+      dropMarker.markSoon(() => [...list.children], event.clientY);
     });
     section.addEventListener('drop', (event) => dropOnColumn(event, columnIndex, list));
     // A board the pointer merely crossed never hears dragend — that fires at the card the drag

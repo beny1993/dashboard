@@ -373,6 +373,11 @@ sentence naming the task. Whether to ask again after a read is `followAfter`'s, 
 runs is asked before each read (`readTaskOutput`), so the read after it ends holds what it printed
 as it exited.
 
+The ended task's file is read once, in main, when its `task_notification` names it, for the last
+line a finished shell command's row in the agents list shows (`withLastLine` in
+`task-output-tail.ts`). That is the case the first point allows: the path is named and the task has
+ended. The viewer still reads through `get_task_output`.
+
 ## chat-decision-18: A main idle past 150k tokens is compacted by the app, warm at 50 minutes or cold before a notice
 
 **A page's main whose last reply's context is over `main.idleCompactionTokens` (150000) is sent

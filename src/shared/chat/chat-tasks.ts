@@ -28,6 +28,10 @@ export type ChatTask = {
   summary: string | null;
   // A workflow's phases and agents (chat-workflow.ts), or null for a task that is not a workflow.
   workflow: WorkflowProgress | null;
+  // The call that started a background shell command or a Monitor, as withCalls reads it: its
+  // description names the task's row, and its command, which the session names the task by, shows in
+  // the output viewer. Null for any other task, or one whose call is not on screen.
+  call: { description: string; command: string } | null;
 };
 
 export type ChatTasks = readonly ChatTask[];
@@ -58,8 +62,14 @@ function quiet(message: Record<string, unknown>): boolean {
   return message.ambient === true || message.skip_transcript === true;
 }
 
+// A kind named for a person rather than as the session's task_type, which reads `local bash` otherwise.
+const KIND_NAMES: Record<string, string> = { local_bash: 'shell command' };
+
+export const isShellCommand = (task: ChatTask): boolean => task.kind === KIND_NAMES.local_bash;
+
 function kindOf(message: Record<string, unknown>): string {
-  return text(message.subagent_type) || text(message.workflow_name) || text(message.task_type).replace(/_/g, ' ') || 'task';
+  const type = text(message.task_type);
+  return text(message.subagent_type) || text(message.workflow_name) || KIND_NAMES[type] || type.replace(/_/g, ' ') || 'task';
 }
 
 // A later message about a listed task fills in what it names. A task started in the background joins
@@ -86,7 +96,7 @@ function started(tasks: ChatTasks, message: Record<string, unknown>): ChatTasks 
   return [...tasks, {
     id, description: text(message.description), kind: kindOf(message), parent: text(message.parent_task_id) || null,
     backgrounded: message.is_backgrounded === true, toolUseId: text(message.tool_use_id) || null, agent: isAgent(message), output: hasOutput(message), tools: 0, tokens: 0, seconds: 0, lastTool: null, summary: null,
-    workflow: workflowOf(message),
+    workflow: workflowOf(message), call: null,
   }];
 }
 
@@ -131,6 +141,27 @@ export function applyTaskMessage(tasks: ChatTasks, message: Record<string, unkno
     case 'background_tasks_changed': return replaced(tasks, message.tasks);
     default: return tasks;
   }
+}
+
+// The name a task's row leads with: what its call said it does, then the session's description of it,
+// then its kind.
+export function taskName(task: ChatTask): string {
+  return task.call?.description || task.description || task.kind;
+}
+
+// The tasks with each shell command's or Monitor's call read, by `inputOf`, which answers the input of
+// the call with that id or undefined for one not on screen. Only a task whose call is not read yet is
+// asked; the same list when none changed.
+export function withCalls(tasks: ChatTasks, inputOf: (toolUseId: string) => Record<string, unknown> | undefined): ChatTasks {
+  let changed = false;
+  const next = tasks.map((task) => {
+    if (!task.output || task.call !== null || task.toolUseId === null) return task;
+    const input = inputOf(task.toolUseId);
+    if (!input) return task;
+    changed = true;
+    return { ...task, call: { description: text(input.description), command: text(input.command) } };
+  });
+  return changed ? next : tasks;
 }
 
 // The tasks in the order the strip draws them, each under the one that started it with how deep it

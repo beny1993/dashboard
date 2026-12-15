@@ -59,7 +59,7 @@ const FAILED_BYTES = 4 * 1024 * 1024;
 // The log's last `bytes`, empty when it cannot be read. A read that began mid-log drops the line it
 // began in, which is cut, maybe mid-character; when that line is all it read, its tail is kept, the
 // cut character's U+FFFD stripped.
-function logEnd(log: string, bytes: number): string {
+export function logEnd(log: string, bytes: number): string {
   let descriptor: number | null = null;
   try {
     descriptor = openSync(log, 'r');

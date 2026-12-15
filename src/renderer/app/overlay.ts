@@ -2,6 +2,8 @@ import { icon, type IconName } from './icons';
 import { clampIndex, heldIndex } from '../../shared/app/clamp-index';
 import { isModified } from '../keys/shortcuts';
 import type { SearchRow } from '../../shared/app/fuzzy';
+import type { ClosedBy } from '../../shared/app/closed-by';
+export type { ClosedBy };
 
 // The class every sheet built here carries, so that one name means "a dialog owns the keyboard" and
 // nobody has to keep a list of the dialogs in step by hand. The box inside it carries the same name
@@ -141,17 +143,17 @@ let closeViewer: (() => void) | null = null;
 // the YAML viewer's folds, passes `keys`, which sees every other key the dialog gets. Returns the close.
 export function viewerOverlay(
   name: string, shown: HTMLElement,
-  { closed, enter, keys }: { closed?: () => void; enter?: () => void; keys?: (event: KeyboardEvent) => void } = {},
+  { closed, enter, keys }: { closed?: (by: ClosedBy) => void; enter?: () => void; keys?: (event: KeyboardEvent) => void } = {},
 ): () => void {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  function close(): void {
+  function close(by: ClosedBy = 'key'): void {
     closeViewer = null;
     remove();
     // Focus goes back first, so a `closed` that opens another sheet keeps the keyboard in it.
     previous?.focus();
-    closed?.();
+    closed?.(by);
   }
-  const { dialog, remove } = openOverlay(name, close);
+  const { dialog, remove } = openOverlay(name, () => close('beside'));
   dialog.append(shown);
   answerKeys(dialog, (key) => (key === 'Enter' && enter !== undefined ? enter() : close()));
   if (keys !== undefined) dialog.addEventListener('keydown', keys);

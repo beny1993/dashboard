@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropRow } from './board-drag';
+import { dropRow } from './drop-row';
 
 // Three cards, 20px tall, stacked from y=0: midpoints at 10, 30 and 50.
 const THREE = [10, 30, 50];

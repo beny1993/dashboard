@@ -681,10 +681,17 @@
 
 /* A shell command's or a Monitor's output in the same sheet (chat-task-output-view.ts), wrapped so a
    long line reads without a sideways scroll. */
-.chat-task-output {
+.chat-task-output,
+.chat-task-command {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* The command line over it, for a row named by its call's description. */
+.chat-task-command {
+  padding-bottom: 8px;
+  color: var(--muted);
 }
 
 .chat-agent-title {

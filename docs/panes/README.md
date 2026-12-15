@@ -64,6 +64,25 @@ no faster than it draws, so nothing is left queued behind the key. Because it
 is the interrupt, off a mac copy and paste have keys of their own, listed in
 Ctrl+H; a mac copies and pastes with Cmd as anywhere.
 
+The panes are laid out by mouse or by key, and the layout comes back after a
+restart (panes-decision-4). Drag the line between main and the worker list to
+make main wider or narrower, or press the grow and shrink keys (Alt+= and Alt+-;
+Alt and `+` grows too) in main. Drag the line along a worker's foot, the one between it and the
+worker below, to trade height with that worker, or press the same keys in the worker: a worker grows
+against the next open one below, or the one above at the bottom of the list. A line with no open
+worker under it takes no hold. Neither column goes under a fifth of the page, and a resize leaves no
+worker under a quarter of an even share, drawn or once a folded worker opens; a close beside it can,
+and the keys grow it back (panes-decision-7). The workers left open fill the list between them when
+one folds or closes. Drag a worker by the grip in its top right corner, beside the fold and close
+buttons, to another place in the list (a blue line says where it will land), or press Alt+Shift+K
+and Alt+Shift+J to move it up or down a place. Escape, or the window losing focus, gives up a drag
+and leaves everything where it was. Main always keeps the left column. Taking hold of a worker's
+grip or edge puts the keyboard in it first, the way a click on a row selects it. The focus keys and
+the up and down keys follow the list as it is drawn, and a new worker opens at the bottom of it. A
+worker that did not come back after a restart takes its place and height with it. The manager page's
+layout lasts until the app quits: no session page holds it. A host change starts the workers' order
+and heights over and keeps the split.
+
 One of them at a time can be zoomed to fill the page and put back; while one is
 zoomed the pane holding the keyboard is the one you see, so moving between panes
 moves the zoom with you.
@@ -123,6 +142,15 @@ scope, so a dev server an agent detached there ends with the pane.
 
 Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
+- Layout: `pane-arrangement.ts` (the split, the order and the heights, and
+  their parse out of `session.json`), `pane-arrangement-view.ts` (the drag
+  handles, the keys and the drawing, by CSS variables and flex `order`),
+  `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
+  `src/renderer/app/apply-layout.ts` (the layout put back at a restore).
+  `src/renderer/panes/edge-drag.ts` decides what a drag of a worker's edge writes and when it
+  stops holding. The drop line is `src/renderer/app/drop-marker.ts`, and
+  `src/renderer/app/drop-row.ts` says which row a pointer names, for both
+  lists.
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
@@ -224,6 +252,12 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   them: every spawn failed with `posix_spawnp failed`. The same patch sets the
   bit, and `spawn-helper.test.ts` checks both prebuilt helpers on every OS but
   Windows.
+- Given a mac checkout that has installed once, when `pnpm install` runs again
+  on top, then a pane's shell still starts. pnpm sets the helpers back to the
+  tarball's 0644 on that install, and the root `postinstall`
+  (`scripts/node-pty-exec-bit.mjs`) sets them to 0755 again, which
+  `spawn-helper.test.ts` checks by running it on a helper set to 0644. pnpm's build cache
+  stays off, so the reset reaches no other checkout (workflow-decision-3).
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
   and the spawn's own error. Once the host holds no other shell, then or when

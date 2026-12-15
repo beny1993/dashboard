@@ -1,5 +1,5 @@
 import { piece } from './chat-foot-view';
-import { keptSelection, nextTaskSelection, pickedTask, taskDetail, taskOrder, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
+import { keptSelection, nextTaskSelection, pickedTask, taskDetail, taskName, taskOrder, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
 
 // The strip over the box listing what Claude has running: one row per agent, workflow or background
 // command, each under the one that started it, with what it has done so far and, when the session
@@ -48,7 +48,7 @@ export function createTaskStrip(open: (task: ChatTask) => void): TaskStrip {
       row.dataset.task = task.id;
       row.classList.toggle('selected', task.id === selected);
       row.style.paddingLeft = `${depth * 16}px`;
-      row.append(piece('chat-task-name', task.description || task.kind), piece('chat-task-detail', taskDetail(task)));
+      row.append(piece('chat-task-name', taskName(task)), piece('chat-task-detail', taskDetail(task)));
       if (task.summary) row.append(piece('chat-task-summary', task.summary));
       return row;
     }));

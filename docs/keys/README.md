@@ -23,8 +23,9 @@ the notes key. The browser key lands on the manager's own browser.
 
 ### Window zoom
 
-Cmd+= (Cmd+Plus too: the zoom-in row takes Shift, `shiftToo`), Cmd+- and Cmd+0
-zoom the whole window in, out and back to 100%; Ctrl on Linux and Windows. They
+Cmd+= (Cmd+Plus too: the zoom-in row takes Shift, `shiftToo`, as does the
+pane grow key, Alt+=), Cmd+- and Cmd+0 zoom the whole window in, out and back
+to 100%; Ctrl on Linux and Windows. They
 walk `ZOOM_STEPS` in `src/shared/app/zoom.ts`, 80% to 200%, and say the new
 level on the status bar. The level is the `zoom` line of the settings file, and
 the window opens at it (keys-decision-5). Below 100% the title row's padding
@@ -46,6 +47,8 @@ Folders: `src/shared/keys/`, `src/renderer/keys/`.
 
 - Window zoom: `src/shared/app/zoom.ts` (the steps and the stored range),
   `window-zoom-actions.ts` (its rows)
+- Pane layout: `pane-layout-actions.ts` (the zoom, grow, shrink and move keys'
+  rows; what they change is in `docs/panes/README.md`)
 - Table and modes: `actions.ts`, `browser-actions.ts` (the browser screen's rows),
   `list-section-actions.ts` (the queues and feedback sections' rows), `modes.ts`
 - Keystrokes: `binding.ts`, `shortcuts.ts`, `lookup.ts` (which action a key is,

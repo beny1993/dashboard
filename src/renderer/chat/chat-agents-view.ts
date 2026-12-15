@@ -1,20 +1,21 @@
-import { agentRows, taskOpening, type FinishedTask } from '../../shared/chat/chat-agents';
+import { afterSheet, agentRows, taskOpening, type FinishedTask } from '../../shared/chat/chat-agents';
 import { openTaskOutput } from './chat-task-output-view';
-import type { ChatTask, ChatTasks } from '../../shared/chat/chat-tasks';
+import { taskName, type ChatTask, type ChatTasks } from '../../shared/chat/chat-tasks';
 import type { ChatEntry, Transcript } from '../../shared/chat/chat-transcript';
 import { clampIndex } from '../../shared/app/clamp-index';
 import { foldOf, redrawEntries, type DrawnEntry } from './chat-entries';
 import { screenClick } from './chat-screen-click';
 import { nearBottom } from './chat-scroll';
 import type { ChatViewOptions } from './chat-view';
-import { searchOverlay, viewerOverlay } from '../app/overlay';
+import { searchOverlay, viewerOverlay, type ClosedBy } from '../app/overlay';
 import { isModified } from '../keys/shortcuts';
 import { showJobLog } from './chat-job-view';
 
 // The agents key's list of what ran this conversation, running first, then finished, and one agent's
 // whole conversation over the screen, drawn like the main one and kept up while it runs. Up and Down
 // walk its entries, Enter unfolds the one picked, and Escape goes back to the list, whose own Escape
-// gives the keyboard back to the box. A click on a strip row opens its agent the same way; a workflow's
+// gives the keyboard back to the box; a click beside any of these sheets closes it outright
+// (afterSheet). A click on a strip row opens its agent the same way; a workflow's
 // opens its phases, and a shell command's or a Monitor's its output (chat-task-output-view.ts).
 export type AgentsView = {
   show(): void;
@@ -23,7 +24,7 @@ export type AgentsView = {
   update(): void;
 };
 
-type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: () => void): void };
+type Say = Pick<ChatViewOptions, 'bridge' | 'slot' | 'onNotice' | 'onError' | 'goToPane'> & { openPdf(tile: HTMLElement): void; openWorkflow(task: ChatTask, closed: (by: ClosedBy) => void): void };
 
 export function createAgentsView(transcript: () => Transcript, say: Say, back: () => void): AgentsView {
   let listChanged: (() => void) | null = null;
@@ -50,11 +51,13 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
     }).then((task) => (task ? open(task) : back()));
   }
 
+  const sheetClosed = (by: ClosedBy): void => (afterSheet(by) === 'list' ? show() : back());
+
   function open(task: ChatTask | FinishedTask): void {
     // A workflow's phases open instead (chat-workflow-view.ts), and a shell command's or a Monitor's
     // output; the Escape of either comes back to the list as a conversation's does.
     const target = taskOpening(task, transcript().agents);
-    if (target.kind === 'workflow') return say.openWorkflow(task, show);
+    if (target.kind === 'workflow') return say.openWorkflow(task, sheetClosed);
     if (target.kind === 'refused') {
       say.onNotice(target.reason);
       return back();
@@ -65,14 +68,14 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
         running: () => transcript().tasks.some((each) => each.id === target.taskId),
         refused: (reason) => { say.onNotice(reason); back(); },
         failed: (message) => { say.onError(message); back(); },
-        closed: show,
+        closed: sheetClosed,
       });
     }
     const { id } = target;
     const log = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'chat-agent-title';
-    title.textContent = `${task.description || task.kind} · ${task.kind}`;
+    title.textContent = `${taskName(task)} · ${task.kind}`;
     log.append(title);
     let drawn: DrawnEntry[] = [];
     let drawnList: ChatEntry[] = [];
@@ -117,10 +120,10 @@ export function createAgentsView(transcript: () => Transcript, say: Say, back: (
 
     drawConversation = draw;
     const close = viewerOverlay('chat-agent', log, {
-      closed: () => {
+      closed: (by) => {
         drawConversation = null;
         drawn = [];
-        if (!leaving) show();
+        if (!leaving) sheetClosed(by);
       },
       enter: () => {
         const current = drawn[selected ?? -1];

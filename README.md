@@ -13,12 +13,14 @@ right](docs/screenshots/terminals.png)
 - **The Claude screen.** A project's main session is Claude Code drawn as a page rather than a
   terminal: tables as tables, highlighted code, diffs, images, slash commands and rewind. A worker's
   report is one line until you unfold it, and main's answers stand out from the notices around them.
-  It runs with the project's own CLAUDE.md, settings, skills, hooks and MCP servers. A notice that
-  only says something began or waits (a review started or held, a queued start started) wakes no
-  turn of its own: main reads it with the next report, result or message you type. Text written for
-  pasting elsewhere, a ticket's Summary or a QA guide, is a box of its own with Copy (rich text,
-  pastes formatted into Jira) and MD (markdown, for Notion and Slack) on top, which Alt+Shift+C and
-  Alt+Shift+M press on the selected message. [Chat](docs/chat/README.md)
+  A background command is listed by what its call says it does, with its exit code and last line
+  once it ends, and its command line over its output. It runs with the project's own CLAUDE.md,
+  settings, skills, hooks and MCP servers. A notice that only says something began or waits (a
+  review started or held, a queued start started) wakes no turn of its own: main reads it with the
+  next report, result or message you type. Text written for pasting elsewhere, a ticket's Summary or
+  a QA guide, is a box of its own with Copy (rich text, pastes formatted into Jira) and MD
+  (markdown, for Notion and Slack) on top, which Alt+Shift+C and Alt+Shift+M press on the selected
+  message. [Chat](docs/chat/README.md)
 - **Workers.** Main hands tasks to workers with `node "$DASHBOARD_COMMAND" pane start "<task>"`,
   each in a pane of its own, and hears back when one is done: the worker's report, a long one cut to
   its start and end, and `pane report <id>` prints the whole of it, also after a release. A pool
@@ -171,11 +173,12 @@ The installed app reads `$XDG_CONFIG_HOME/dashboard/.env` (falling back to
 `~/.config/dashboard/.env`) instead of the repo `.env`.
 
 The window opens on the projects the last run was left on — the same order, each on the view it was
-showing, with the same pane focused; the layout lives in `session.json` under the app's data
-directory, next to `recents.json`. A project whose folder has since gone away comes back once as a
-dead tab and is then forgotten, so it costs you the tab on one launch rather than every launch. With
-nothing saved the window opens empty. Ctrl+S lists the projects you opened before and offers a
-folder dialog for a new one.
+showing, with the same pane focused and the panes sized and ordered as you left them (drag the
+lines between panes to resize them, a worker's grip to move it); the layout lives in `session.json`
+under the app's data directory, next to `recents.json`. A project whose folder has since gone away
+comes back once as a dead tab and is then forgotten, so it costs you the tab on one launch rather
+than every launch. With nothing saved the window opens empty. Ctrl+S lists the projects you opened
+before and offers a folder dialog for a new one.
 
 Closing the window asks first, because it kills every shell in every project and there is no getting
 a long-running task back. Cancel is the default, so Enter and Escape both mean "I hit that by
