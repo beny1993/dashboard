@@ -277,6 +277,24 @@ describe('a pane host of another build', () => {
     expect(lost).toEqual([]);
   });
 
+  it('sends a spawn the next host also never answered on to the host after it', async () => {
+    const socketPath = socketOf();
+    const [a, b, c] = [1, 2, 3].map((n) => paneKey('/project', n));
+    startHost(socketPath, 'new', [], false, [a]);
+    let launched = 0;
+    const client = paneHost({
+      socket: socketPath, build: 'new', lost: () => undefined,
+      launch: () => { launched += 1; startHost(socketPath, 'new', [], false, launched === 1 ? [b] : []); },
+    });
+    await client.ready;
+    client.spawn(request(a));
+    client.spawn(request(b));
+    const third = client.spawn(request(c));
+    await until(() => third.pid === 100);
+    expect(launched).toBe(2);
+    expect(client.liveKeys()).toEqual([c]);
+  });
+
   it('sends a kill made before the stopped host answered the spawn to the next, after that spawn', async () => {
     const socketPath = socketOf();
     const failing = paneKey('/project', 1);

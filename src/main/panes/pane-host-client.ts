@@ -118,7 +118,8 @@ export function paneHost(options: {
 
   // A host of another build is replaced whenever it holds no shell: at launch, and once the last shell
   // it held has ended or a spawn in it failed (panes-decision-3). The app decides it, since a host
-  // exits under a connected app only once a spawn in it fails, and an older one runs its own idle rule.
+  // exits under a connected app only once it holds nothing after a spawn in it failed, and an older
+  // one runs its own idle rule.
   // One held up is tried again on the next exit that leaves it empty: the shell that held it up is kept
   // until it ends.
   async function replaceIfEmpty(): Promise<void> {
@@ -183,8 +184,9 @@ export function paneHost(options: {
     }
     const waiting = [...resent, ...held];
     held = [];
+    // Straight to the host: each was counted in `unanswered` as it was first sent.
     if (connection === null) dropConnection(NO_HOST);
-    else for (const message of waiting) send(message);
+    else for (const message of waiting) connection.write(line(message));
     changed();
   }
 
@@ -195,12 +197,12 @@ export function paneHost(options: {
   const leftEmpty = (): boolean => spawnFailed && kept.length === 0 && [...shells.values()].every(({ pid }) => pid === 0);
 
   // The host is reached again, which starts this build's, and the spawns it never answered are sent
-  // there, each with what followed it. The one that failed is not among them, since its exit came
-  // first, so a shell that cannot start anywhere ends each host once.
+  // there, each with what followed it, and stay unanswered until the next host answers them. The one
+  // that failed is not among them, since its exit came first, so a shell that cannot start anywhere
+  // ends each host once.
   function leftHost(): void {
     const resent = [...unanswered.values()].flat();
     connection = null;
-    unanswered.clear();
     void reconnect(resent);
   }
 
