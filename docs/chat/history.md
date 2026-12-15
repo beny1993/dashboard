@@ -98,3 +98,7 @@ One line per merged change: date and why.
   with its own Copy (rich text, for Jira) and MD (markdown, for Notion and Slack) buttons, which
   Alt+Shift+C and Alt+Shift+M press; every session is told to write them: selecting a ticket body
   by hand missed lines or grabbed too much (chat-decision-20)
+- 2026-12-15 — A background shell command's row leads with its Bash call's description, tagged
+  `shell command`, its command line over its output; a finished one says its exit code and last
+  line. A click beside a sheet opened from the strip or the agents list closes it: it reopened the
+  list, which read as a second popup, and the row showed only the raw command and `local bash`

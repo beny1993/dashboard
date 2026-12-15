@@ -173,12 +173,14 @@ Above the working line, a strip lists the
 agents, workflows and background commands Claude has running, each under the one
 that started it, with its tool calls, tokens, time and last tool so far; a task
 leaves the strip when it ends. It lists only what started while the screen was
-open, since a saved session keeps none of it. The task key picks a row in the
+open, since a saved session keeps none of it. A background shell command's row
+leads with its Bash call's description, not the command line, and is tagged
+`shell command`. The task key picks a row in the
 strip, the next each press and none after the last; a click picks the row and
-opens its agent's conversation, or a workflow's panel. The stop key stops the picked task, and the
-background key sends it to the background so the turn goes on without waiting
-for it; with no row picked, the background key sends every foreground task
-there, as Ctrl+B does in the terminal.
+opens its agent's conversation, a workflow's panel, or a command's output. The stop key stops the
+picked task, and the background key sends it to the background so the turn goes on without waiting
+for it; with no row picked, the background key sends every foreground task there, as Ctrl+B does in
+the terminal.
 
 An Agent call's line says what its agent has done, tool calls, tokens and time,
 counting while it runs and kept once it ends; a conversation read back from disk
@@ -186,22 +188,28 @@ takes the final count from the call's result. The tokens are the figure Claude
 Code shows on an agent's row: its last request's whole context plus output. The
 agents key (Alt+A) lists what ran this conversation since the screen opened:
 what is running, then what finished, newest first, each with how it ended, its
-count and the first line of its report. Typing narrows the list, the arrows walk
+count and the first line of its report; a finished shell command says its exit
+code and the last line it printed, which main reads off the output file the
+session's notification names, since the notification carries none of it.
+Typing narrows the list, the arrows walk
 it, and Enter opens that agent's whole conversation over the screen, its prompt,
 thinking, tool calls and their output, drawn like the main one and kept up while
 it runs. Up and Down walk its entries, Enter unfolds the one picked, and Escape
 goes back to the list; the list's Escape gives the keyboard back to the box. A
+click beside any sheet opened from the list or the strip closes it and opens
+nothing, the keyboard back in the box (`afterSheet`), as a click beside the
+context popup closes every level (chat-decision-14). A
 click in it does what it does in the main log: an image or PDF opens over it,
 and a pane link puts the conversation away and lands on the pane. An agent that
 has said nothing yet opens empty and fills as it goes; only the last 20 agents'
 conversations are kept, besides any still running, and a session that ends lists
 what it was running as ended. Enter on a workflow opens its panel, whose Escape
 comes back to the list (chat-decision-15). Enter on a background shell command or
-a Monitor, or a click on its strip row, opens its output in the same sheet: the
-last 8 KiB it printed, escape codes gone, followed live while it runs with the
-last lines in view, and Escape goes back to the list. An ended one whose output
-is gone says so, naming the task; any other kind, an MCP call say, says it has
-nothing to show (chat-decision-17).
+a Monitor, or a click on its strip row, opens its output in the same sheet,
+under the command line it runs: the last 8 KiB it printed, escape codes gone, followed live while it
+runs with the last lines in view, and Escape goes back to the list. An ended one whose output is
+gone says so, naming the task; any other kind, an MCP call say, says it has nothing to show
+(chat-decision-17).
 
 A running workflow's strip row also carries a bar and how many of its agents
 have ended of those started, `▰▰▰▱▱▱▱▱▱▱ 3/10 agents`, beside its tokens and
@@ -306,7 +314,7 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
 - Around the box: `chat-ask-view.ts`, `chat-menu-view.ts`, `chat-foot-view.ts`,
   `foot-choices.ts`, `chat-status.ts`, `chat-history.ts`, `chat-tasks.ts`,
   `chat-task-strip.ts`, `chat-task-commands.ts`, `chat-agents.ts`,
-  `chat-agents-view.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
+  `chat-agents-view.ts`, `task-output-tail.ts`, `chat-mentions.ts`, `chat-rewind.ts`,
   `chat-rewind-view.ts`, `chat-screen-commands.ts`, `chat-screen-dispatch.ts`,
   `chat-attachments.ts`, `chat-attachment-keys.ts`, `chat-line-editing.ts`,
   `chat-mcp.ts`, `chat-mcp-view.ts`, `chat-queue.ts`,
@@ -527,8 +535,9 @@ Folders: `src/main/chat/`, `src/shared/chat/`, `src/renderer/chat/`.
   and a click on its strip row opens the same view (chat-decision-15).
 - Given a background shell command or a Monitor is running or has finished this
   conversation, when you press Alt+A and Enter on it, then its output shows over
-  the screen and grows while it runs, the last lines in view; Escape goes back
-  to the list, and an ended one with no output left says so in one sentence
+  the screen and grows while it runs, the last lines in view, under its command
+  line; Escape goes back to the list, a click beside the sheet closes it and
+  opens nothing, and an ended one with no output left says so in one sentence
   naming it (chat-decision-17).
 - Given a background task finishes while nothing runs, when the session starts a
   turn of its own on it, then the working line shows and the foot says

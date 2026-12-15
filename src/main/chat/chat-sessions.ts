@@ -23,6 +23,7 @@ import { runningUnits } from '../processes/memory-sweep';
 import { settleSessionEnd } from '../panes/dead-agent';
 import { paneExitEntry, type LogDraft } from '../../shared/app/log-entry';
 import { slotEndings } from './slot-endings';
+import { withLastLine } from './task-output-tail';
 import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
 import { leasedPaneEnvironment, type PaneLeases } from '../command/pane-environment';
 import { MCP_SERVER_NAME, mcpServerConfiguration } from '../command/mcp-tools';
@@ -331,7 +332,7 @@ export function registerChatSessions(
             if (!worker) host.mainTurn(slot, midTurn);
             continue;
           }
-          if (relayed(record)) host.send(slot, { kind: 'message', message: record });
+          if (relayed(record)) host.send(slot, { kind: 'message', message: withLastLine(record) });
         }
       } catch (thrown: unknown) {
         error = failureText(thrown);
