@@ -147,14 +147,14 @@ body *:not(.xterm, .xterm *) {
 }
 
 /* Content-box: the fit addon reads the box's computed height as the terminal's, so a border-box one
-   would be fitted a row too tall. The basis takes the padding off instead (.pane's 2px on top, the
-   foot below), so each worker's whole box is its weight of a third of the list. */
+   would be fitted a row too tall. The basis takes the padding off instead (.pane's --pane-padding on
+   top, the foot below), so each worker's whole box is its weight of a third of the list. */
 .workers > .pane {
-  --pane-foot: 2px;
+  --pane-foot: var(--pane-padding);
   position: relative;
   padding-bottom: var(--pane-foot);
   box-shadow: var(--mark-shadow, 0 0 transparent), var(--edge-shadow, 0 0 transparent);
-  flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1) - 2px - var(--pane-foot));
+  flex: var(--weight, 1) 0 calc(100% / 3 * var(--weight, 1) - var(--pane-padding) - var(--pane-foot));
 }
 
 /* The line under a worker is drawn on the worker, under its waiting or done mark, so the mark keeps all
@@ -671,7 +671,8 @@ body *:not(.xterm, .xterm *) {
   min-height: 0;
   overflow: hidden;
   background: var(--layer-background);
-  padding: 2px;
+  --pane-padding: 2px;
+  padding: var(--pane-padding);
 }
 
 .pane:focus-within {
