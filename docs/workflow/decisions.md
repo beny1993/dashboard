@@ -81,7 +81,8 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   a second install on top gave 0644; with the `postinstall`, three in a row all end at 0755. On a
   mac a 0644 helper starts no shell (`posix_spawnp failed`), and `scripts/release.sh` installs on
   top of an existing `node_modules`, so v2.75.0 and v2.75.1 both needed node-pty removed by hand.
-  CI never saw it, its install being the first.
+  CI never saw it, its install being the first. Drop it with the patch's mode hunks, once a
+  node-pty release ships the helpers at 0755.
 - `sideEffectsCache: false` keeps node-pty a private copy in each `node_modules`. With the cache on,
   a fresh node-pty is restored from the store as hard links (link count 5 here, the store and other
   checkouts), and the second install's reset to 0644 goes through them: one install on top of
