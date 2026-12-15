@@ -1,8 +1,9 @@
 import { isRecord, stringOrEmpty as text } from '../app/is-record';
 import { ranked, type SearchRow } from '../app/fuzzy';
 import type { Refused } from '../app/bridge';
+import type { ClosedBy } from '../app/closed-by';
 import { printableLines } from '../manager/tasks';
-import { messageUsage, taskDetail, taskName, taskOrder, type AgentUsage, type ChatTask, type ChatTasks } from './chat-tasks';
+import { isShellCommand, messageUsage, taskDetail, taskName, taskOrder, type AgentUsage, type ChatTask, type ChatTasks } from './chat-tasks';
 
 // The agents, workflows and background commands that ended this conversation, for the agents key's
 // list, and what each agent did, for the Agent call that started it. The strip (chat-tasks.ts) drops a
@@ -53,7 +54,7 @@ export function taskOpening(task: ChatTask | FinishedTask, agents: Record<string
 // Where closing a sheet opened over the agents list or from the strip leads: Escape goes back a level,
 // to the list, and a click beside the sheet closes it and opens nothing, the keyboard back in the box,
 // as a click beside the context popup closes every level at once (chat-decision-14).
-export function afterSheet(closedBy: 'key' | 'beside'): 'list' | 'box' {
+export function afterSheet(closedBy: ClosedBy): 'list' | 'box' {
   return closedBy === 'key' ? 'list' : 'box';
 }
 
@@ -111,8 +112,9 @@ export function resultUsage(result: string): AgentUsage | null {
 }
 
 // The exit code a shell command's summary ends with: `completed (exit code 0)` or `failed with exit code 3`.
+// The last match, since the summary opens with the call's description, which may say an exit code too.
 function exitCodeOf(summary: string): number | undefined {
-  const code = /exit code (\d+)/.exec(summary)?.[1];
+  const code = [...summary.matchAll(/exit code (\d+)/g)].at(-1)?.[1];
   return code === undefined ? undefined : Number(code);
 }
 
@@ -136,7 +138,7 @@ export function finishedAfter(finished: FinishedTask[], running: ChatTasks, afte
   const summary = summaryOf(message);
   const closing = (task: ChatTask): FinishedTask => ({
     ...task, ...(messageUsage(message, task) ?? {}), summary: summary || task.summary, status: statusOf(message),
-    ...(task.output && { exitCode: exitCodeOf(text(message.summary)), lastLine: text(message.last_line) || undefined }),
+    ...(isShellCommand(task) && { exitCode: exitCodeOf(text(message.summary)), lastLine: text(message.last_line) || undefined }),
   });
   if (left.length > 0) return [...left.map(closing).reverse(), ...finished];
   if (message.subtype !== 'task_notification' || !finished.some((task) => task.id === message.task_id)) return finished;
@@ -149,8 +151,8 @@ export type AgentRow = SearchRow<ChatTask>;
 // narrowed by what is typed.
 export function agentRows(running: ChatTasks, finished: FinishedTask[], query: string): AgentRow[] {
   // A finished shell command says its exit code and the last line it printed, in place of the
-  // session's summary, which only says its name and exit code again.
-  const ending = (task: ChatTask | FinishedTask): (string | undefined)[] => ('status' in task && task.output
+  // session's summary, which only says its name and exit code again. A Monitor keeps its summary.
+  const ending = (task: ChatTask | FinishedTask): (string | undefined)[] => ('status' in task && isShellCommand(task)
     ? [task.exitCode === undefined ? undefined : `exit ${task.exitCode}`, taskDetail(task), task.lastLine]
     : [taskDetail(task), task.summary?.split('\n')[0]]);
   const row = (task: ChatTask, status: string): AgentRow => ({

@@ -38,10 +38,9 @@ export async function openTaskOutput(task: ChatTask | FinishedTask, ports: Outpu
   title.textContent = `${name} · ${task.kind}`;
   const output = document.createElement('pre');
   output.className = 'chat-task-output';
-  const command = document.createElement('pre');
-  command.className = 'chat-task-command';
-  command.textContent = `$ ${task.call?.command}`;
-  sheet.append(title, ...(task.call?.command ? [command] : []), output);
+  const command = task.call?.command;
+  const commandLine = command ? [Object.assign(document.createElement('pre'), { className: 'chat-task-command', textContent: `$ ${command}` })] : [];
+  sheet.append(title, ...commandLine, output);
 
   // A quiet task reads the same each second; only a change is drawn, so the sheet is not laid out again.
   function draw(text: string): void {

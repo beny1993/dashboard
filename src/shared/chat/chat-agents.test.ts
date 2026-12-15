@@ -104,6 +104,21 @@ describe('agentRows', () => {
     });
     expect(agentRows([], finished, '')[0].detail).toBe('completed · exit 0 · shell command');
   });
+
+  it('takes the exit code the summary ends with, not one its description says', () => {
+    const finished = finishedAfter([], fold([bash]).tasks, [], {
+      type: 'system', subtype: 'task_notification', task_id: 'b', status: 'failed', summary: 'Background command "Retry until exit code 0" failed with exit code 3',
+    });
+    expect(finished[0].exitCode).toBe(3);
+  });
+
+  it('keeps a finished Monitor\'s summary, with no exit code or last line', () => {
+    const monitor = { ...bash, task_id: 'm', task_type: 'monitor_mcp', description: 'Watch the build' };
+    const finished = finishedAfter([], fold([monitor]).tasks, [], {
+      type: 'system', subtype: 'task_notification', task_id: 'm', status: 'completed', summary: 'Build went green', last_line: 'ok',
+    });
+    expect(agentRows([], finished, '')[0].detail).toBe('completed · monitor mcp · Build went green');
+  });
 });
 
 describe('afterSheet', () => {

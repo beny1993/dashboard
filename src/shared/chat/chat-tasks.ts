@@ -65,6 +65,8 @@ function quiet(message: Record<string, unknown>): boolean {
 // A kind named for a person rather than as the session's task_type, which reads `local bash` otherwise.
 const KIND_NAMES: Record<string, string> = { local_bash: 'shell command' };
 
+export const isShellCommand = (task: ChatTask): boolean => task.kind === KIND_NAMES.local_bash;
+
 function kindOf(message: Record<string, unknown>): string {
   const type = text(message.task_type);
   return text(message.subagent_type) || text(message.workflow_name) || KIND_NAMES[type] || type.replace(/_/g, ' ') || 'task';
