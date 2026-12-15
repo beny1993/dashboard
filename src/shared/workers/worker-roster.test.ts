@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, withJobs, workerAbout, workerCount, startName, cardPaneName, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
+import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, withJobs, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
 import { paneLink, splitAtPaneLinks } from './pane-link';
 import { PAUSE_CEILING_MS } from './done-report';
 
@@ -79,26 +79,6 @@ describe('worker roster', () => {
     expect(workerRows([worker('2:2', 'done'), paused], {}, 0).map((row) => row.detail)).toEqual(['waiting on 2 wakeups', 'done']);
   });
 
-  it('keeps the first words of the prompt', () => {
-    expect(workerAbout('  fix the\nflaky test  ')).toBe('fix the flaky test');
-    expect(workerAbout('one two three four five six seven eight nine')).toBe('one two three four five six seven eight…');
-  });
-});
-
-describe('startName', () => {
-  it('is the typed name, else the card\'s title, else the prompt\'s first line', () => {
-    expect(startName('cache study', 'Fix login', 'go')).toBe('cache study');
-    expect(startName(undefined, 'Fix login', 'go')).toBe('Fix login');
-    // What the app adds after the prompt (a worktree's neighbours) is no part of its name.
-    expect(startName(undefined, undefined, 'fix the test\n\nOther workers in worktrees')).toBe('fix the test');
-  });
-});
-
-describe('cardPaneName', () => {
-  it('says a review is one, beside the pane that worked the card', () => {
-    expect(cardPaneName({ title: 'Fix login', reviewing: false })).toBe('Fix login');
-    expect(cardPaneName({ title: 'Fix login', reviewing: true })).toBe('review: Fix login');
-  });
 });
 
 describe('pane links', () => {

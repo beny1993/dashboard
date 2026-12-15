@@ -82,11 +82,11 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     ranAs: main.ranAs,
     startedWith: main.startedWith,
     defaults: main.defaults,
-    starting(id, projectPath, dispatcherPath, model, name) {
+    starting(id, { projectPath, dispatcherPath, model, name }) {
       main.forgetAnswers(id);
       startedOn(id, model);
       // A start that names nothing (New Claude, a plain worker's resume) leaves no stale name behind.
-      if (name === undefined) names.delete(id);
+      if (name === null) names.delete(id);
       else names.set(id, name);
       // The pane may be one already open, which no opening redraws: every screen is told here.
       main.changed();

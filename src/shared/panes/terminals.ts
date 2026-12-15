@@ -76,6 +76,26 @@ export function paneTaskLabel(text: string | null | undefined): string | undefin
   return cutName(text?.replace(/[\s\p{Cc}\p{Cf}]+/gu, ' ').trim() || undefined);
 }
 
+const ABOUT_WORDS = 8;
+
+// What a prompt is about, in its first few words: the workers popup and `pane queue` say it.
+export function workerAbout(prompt: string): string {
+  const words = prompt.trim().split(/\s+/).filter(Boolean);
+  return words.length > ABOUT_WORDS ? `${words.slice(0, ABOUT_WORDS).join(' ')}…` : words.join(' ');
+}
+
+// What main calls the pane it starts work in on a card (paneTaskLabel makes it a label): the card's
+// title, a review's saying it is one so it reads apart from the pane that worked the card.
+export function cardPaneName(card: { title: string; reviewing: boolean }): string {
+  return card.reviewing ? `review: ${card.title}` : card.title;
+}
+
+// A `pane start` or `pane run`: its --name, else its card's, else what its prompt's first line is about.
+// The first line only: what the app adds to a prompt (a worktree's neighbours) follows it.
+export function startName(typed: string | undefined, card: { title: string; reviewing: boolean } | undefined, prompt: string): string {
+  return typed ?? (card === undefined ? undefined : cardPaneName(card)) ?? workerAbout(prompt.trim().split('\n')[0]);
+}
+
 // The branch a pane is on, or undefined when it is on the project's own checkout. Kept beside
 // paneLabel because it is the other half of the same sentence: the caller asks which branch, then
 // asks for the label that says so.

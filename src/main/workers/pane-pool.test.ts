@@ -257,6 +257,8 @@ describe('entryTitle', () => {
     expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'ship', title: 'Bake the bread', choice: NO_CHOICE } }))).toBe('Bake the bread');
     expect(entryTitle(entry('q1', { cardId: 'a', work: { kind: 'review' } }))).toBe('review of card a');
     expect(entryTitle(entry('q1'))).toBe('fix the tests');
+    const named = entry('q1');
+    expect(entryTitle({ ...named, work: { ...named.work, name: 'cache study' } as QueueEntry['work'] })).toBe('cache study');
   });
 });
 

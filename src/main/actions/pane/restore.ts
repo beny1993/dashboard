@@ -1,8 +1,7 @@
 import type { Refused, WorktreeEntry } from '../../../shared/app/bridge';
-import { cardPaneName } from '../../../shared/workers/worker-roster';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
 import { nextPaneIndex } from '../../../shared/panes/pane-layout';
-import { MAIN_INDEX, paneFromId, terminalId } from '../../../shared/panes/terminals';
+import { MAIN_INDEX, cardPaneName, paneFromId, terminalId } from '../../../shared/panes/terminals';
 import { adoptedPane } from '../../panes/adopted-pane';
 import { paneOfKey, type Survivor } from '../../panes/pane-host-protocol';
 import type { PaneShell } from '../../panes/pane-shell';

@@ -2,8 +2,7 @@ import type { Project, WorktreeEntry } from '../../shared/app/bridge';
 import type { LogDraft } from '../../shared/app/log-entry';
 import { MANAGER_SLOT } from '../../shared/manager/manager';
 import { paneIsBusy, programIn } from '../../shared/panes/pane-reading';
-import { paneFromId } from '../../shared/panes/terminals';
-import { startName } from '../../shared/workers/worker-roster';
+import { paneFromId, startName } from '../../shared/panes/terminals';
 import type { CardActions } from '../actions/card/card-actions';
 import type { browserActions } from '../actions/browser/browser-actions';
 import type { PaneActions } from '../actions/pane/pane-actions';
@@ -89,7 +88,7 @@ export function sessionRequestPorts(main: SessionRequestMain): SessionPorts {
       } else {
         worktrees.takePane(projectIn(slot)?.path ?? '', index, '');
       }
-      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry?.title, prompt) });
+      return pane.dispatch.call({ id, projectPath: projectIn(slot)?.path ?? directory, directory, prompt, resume: null, cardId, dispatcherPath, as, choice, name: startName(name, entry === undefined ? undefined : { ...entry, reviewing: false }, prompt) });
     },
     close: (id) => pane.close.call({ id }),
     modelOf: pane.modelOf,

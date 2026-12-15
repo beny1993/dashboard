@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  paneLabel, paneName, sizeOfPane, paneTaskLabel, startsEditor, terminalId, workersOfSlot,
+  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsEditor, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -210,5 +210,31 @@ describe('isPaneId and isCommandPaneId', () => {
     for (const id of ['', 'two', '2', '2:', ':1', '2:1:3', 3]) expect(isPaneId(id)).toBe(false);
     expect(isCommandPaneId(terminalId(-2, MAIN_INDEX))).toBe(true);
     expect(isCommandPaneId(terminalId(2, EDITOR_INDEX))).toBe(false);
+  });
+});
+
+describe('workerAbout', () => {
+  it('keeps the first words of the prompt', () => {
+    expect(workerAbout('  fix the\nflaky test  ')).toBe('fix the flaky test');
+    expect(workerAbout('one two three four five six seven eight nine')).toBe('one two three four five six seven eight…');
+  });
+});
+
+const LOGIN = { title: 'Fix login', reviewing: false };
+
+describe('startName', () => {
+  it('is the typed name, else the card\'s title, else the prompt\'s first line', () => {
+    expect(startName('cache study', LOGIN, 'go')).toBe('cache study');
+    expect(startName(undefined, LOGIN, 'go')).toBe('Fix login');
+    expect(startName(undefined, { ...LOGIN, reviewing: true }, 'go')).toBe('review: Fix login');
+    // What the app adds after the prompt (a worktree's neighbours) is no part of its name.
+    expect(startName(undefined, undefined, 'fix the test\n\nOther workers in worktrees')).toBe('fix the test');
+  });
+});
+
+describe('cardPaneName', () => {
+  it('says a review is one, beside the pane that worked the card', () => {
+    expect(cardPaneName({ title: 'Fix login', reviewing: false })).toBe('Fix login');
+    expect(cardPaneName({ title: 'Fix login', reviewing: true })).toBe('review: Fix login');
   });
 });

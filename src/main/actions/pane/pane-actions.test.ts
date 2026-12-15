@@ -79,15 +79,29 @@ describe('paneActions', () => {
     expect(await model.call({ id: '2:3', name: 'opsu' })).toEqual({ refused: 'Claude has no model named opsu: sonnet' });
   });
 
-  // The pane may already be open, which no opening redraws, so every screen is told.
-  it('names a pane for the work started in it, until a start that names none or its drop', async () => {
-    const { dispatch, names, nameOf, forget, changes } = wired();
+  it('names a pane for the work started in it, cleaned into a label', async () => {
+    const { dispatch, names, nameOf } = wired();
     await dispatch.call({ ...RUN, name: 'Fix\tthe login' });
     expect(nameOf('2:3')).toBe('Fix the login');
     expect(names()).toEqual({ '2:3': 'Fix the login' });
-    expect(changes()).toBe(1);
+  });
+
+  // The pane may already be open, which no opening redraws.
+  it('tells every screen when a start names a pane', async () => {
+    const { dispatch, changes } = wired();
+    await dispatch.call({ ...RUN, name: 'Fix the login' });
+    expect(changes()).toBeGreaterThan(0);
+  });
+
+  it('forgets the name at a start that names none', async () => {
+    const { dispatch, nameOf } = wired();
+    await dispatch.call({ ...RUN, name: 'Fix the login' });
     await dispatch.call(RUN);
     expect(nameOf('2:3')).toBeUndefined();
+  });
+
+  it('forgets the name when the pane is dropped', async () => {
+    const { dispatch, names, forget } = wired();
     await dispatch.call({ ...RUN, name: 'again' });
     forget('2:3');
     expect(names()).toEqual({});

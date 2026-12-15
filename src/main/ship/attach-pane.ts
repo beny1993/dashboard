@@ -1,8 +1,7 @@
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
-import { terminalId } from '../../shared/panes/terminals';
+import { cardPaneName, terminalId } from '../../shared/panes/terminals';
 import { isRefused, type BoundAction } from '../actions/action';
-import { cardPaneName } from '../../shared/workers/worker-roster';
 import { NO_CHOICE, type WorkerChoice } from '../../shared/workers/worker-choice';
 
 // Give a card's worktree a pane: a free worker, or a new one. Out of main.ts so its two refusals have a

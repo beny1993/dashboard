@@ -40,6 +40,8 @@ export type PaneDispatchInput = {
   name: string | null;
 };
 
+type PaneStarting = { projectPath: string; dispatcherPath: string | null; model: string | null; name: string | null };
+
 export type PaneShell = { directory: string | undefined; running: boolean };
 
 export type PaneDispatchPorts = {
@@ -58,8 +60,9 @@ export type PaneDispatchPorts = {
   // A conversation carried on as `kind`, recorded for the next resume of it.
   ranAs(session: string, kind: PaneKind): void;
   // Before either half: the pane is the new agent's, main's worker when `dispatcherPath` names a main,
-  // running on `model` when one was chosen, and called `name`, for pane list and the pane's own bar.
-  starting(id: string, projectPath: string, dispatcherPath: string | null, model: string | null, name: string | undefined): void;
+  // running on `model` when one was chosen, and called `name` (null for none), for pane list and the
+  // pane's own frame.
+  starting(id: string, start: PaneStarting): void;
   // The folder the pane's shell stands in, and whether one is running.
   shellOf(id: string): PaneShell;
   // The terminal half: the pane's shell started over in the folder, running these arguments.
@@ -100,7 +103,7 @@ export function startChoice(input: Pick<PaneDispatchInput, 'resume' | 'dispatche
 export const NOT_A_PANE_KIND: Refused = { refused: 'a pane runs a screen or a terminal' };
 
 function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
-  const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, name = null } = raw;
+  const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, name } = raw;
   const choice = workerChoiceOf(raw.choice);
   if (!isPaneId(id)) return NO_PANE;
   if (!isFilledText(projectPath) || !isFilledText(directory)) return { refused: 'no folder was given' };
@@ -121,7 +124,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);
   const choice = startChoice(input, ports);
-  ports.starting(id, projectPath, dispatcherPath, choice.model, paneTaskLabel(input.name));
+  ports.starting(id, { projectPath, dispatcherPath, model: choice.model, name: paneTaskLabel(input.name) ?? null });
   if (resume !== null) ports.ranAs(resume, kind);
   if (kind === 'terminal') {
     ports.terminal(id, directory, terminalArguments(ports, input, index, choice));
