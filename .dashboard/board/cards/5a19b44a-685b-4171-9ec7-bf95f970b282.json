@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T09:24:16.397Z",
-  "updatedAt": "2026-12-15T09:47:25.342Z",
+  "updatedAt": "2026-12-15T11:29:06.708Z",
   "branch": "a-pane-host-from-an-older-build-is-replaced",
   "pullRequest": 634,
   "comments": [
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-15T09:47:25.301Z",
       "body": "Pull request #634 opened: Replace a pane host of an older build: quietly when empty, on asking when it holds shells https://github.com/naeemba/dashboard/pull/634"
+    },
+    {
+      "at": "2026-12-15T11:29:06.708Z",
+      "body": "Review of fork PR #634 posted (comment review): 3 medium, 10 low, 4 nit, all in scope. Fix before merge: update:terminals missing from CLIENT_CHANNELS; spawns during the replace wait run in-process; keep-older still sends new terminals to the old host, 127 incident repeats. https://github.com/naeemba/dashboard/pull/634#pullrequestreview-6350013668"
     }
   ],
   "column": "Review",
