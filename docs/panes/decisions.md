@@ -228,6 +228,26 @@ size is proportional to it whether the list has room to spare or scrolls. A
 resize moves weight between two workers and keeps their sum, so the rest of the
 list does not move and a fourth worker still starts the scroll.
 
+## panes-decision-5: Each worker and main is a framed box with its name in the top line
+
+Every worker and main is its own box, its name set into the top line (`╭ name · terminal 3 ───╮`),
+so one worker reads apart from the next at a glance. It replaced the 2px gaps, the focus outline and
+the waiting and done marks drawn inside the box: the frame takes each of their colours. It costs
+every terminal a row, the name's, and 3px a side and at the bottom, so every pane resizes once on
+the update that brings it. The line is two runs either side of the name, never a line the name is
+painted over: in see-through mode nothing paints a background, and the line struck through every
+name. Each framed box is isolated, or its layers drew over every dialog and a zoomed pane. The
+editor is not framed: it fills the window, and the status bar under it already says nvim.
+
+## panes-decision-6: The name leads a pane's label, the number after it
+
+`paneLabel` puts the name first, `fix the login · terminal 3`, reversing the
+number-first order it had. The number first was there because the end of the
+status bar is what a narrow window drops; the name moved into every frame, and
+a frame's end is what a narrow pane drops, and it is the name that tells one
+worker from the next there. The number stays in the label, since the focus keys
+are numbered.
+
 ## panes-decision-7: The open workers' weights add up to their count, and the quarter holds drawn and stored
 
 A close rescales the open workers' weights to add up to how many there are
@@ -244,6 +264,7 @@ weight across the quarter the wrong way (`resizePair` floors at the lower of the
 quarter and where it is). An edge drag holds only while the layout it took hold
 of is the page's (`edge-drag.ts`): a close, an open or a restore replaces it.
 
-The line between two workers is the upper one's edge, with no gap between
-them, drawn on the worker under its waiting or done mark. A folded bar, or a
+The line between two workers is the upper one's frame foot, with no gap between
+them, and the edge's hold is the room above it; a waiting or done worker colours
+the whole frame (panes-decision-5). A folded bar, or a
 worker with no open one below, keeps its line but takes no hold (`edgeStuck`).

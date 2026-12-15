@@ -1,6 +1,6 @@
 import type { Refused } from '../../../shared/app/bridge';
 import { agentArguments, agentResumeArguments } from '../../../shared/panes/shell';
-import { isPaneId, paneFromId } from '../../../shared/panes/terminals';
+import { isPaneId, paneFromId, paneTaskLabel } from '../../../shared/panes/terminals';
 import { workerArguments, workerPrompt, workerResumeArguments, workerSessionName } from '../../workers/dispatch';
 import { isPaneKindOrNull, type PaneKind } from '../../../shared/panes/pane-kind';
 import { defaultPaneKind } from '../../workers/pane-kind';
@@ -35,7 +35,12 @@ export type PaneDispatchInput = {
   as: PaneKind | null;
   // The model, effort and mode main chose, none for a door that chooses nothing (startChoice).
   choice: WorkerChoice;
+  // What the pane is called while the agent works there (paneTaskLabel): a card's title, `pane start
+  // --name` or its prompt's first words; null for none, as New Claude and a plain worker's resume have.
+  name: string | null;
 };
+
+type PaneStarting = { projectPath: string; dispatcherPath: string | null; model: string | null; name: string | null };
 
 export type PaneShell = { directory: string | undefined; running: boolean };
 
@@ -55,8 +60,9 @@ export type PaneDispatchPorts = {
   // A conversation carried on as `kind`, recorded for the next resume of it.
   ranAs(session: string, kind: PaneKind): void;
   // Before either half: the pane is the new agent's, main's worker when `dispatcherPath` names a main,
-  // running on `model` when one was chosen, for pane list.
-  starting(id: string, projectPath: string, dispatcherPath: string | null, model: string | null): void;
+  // running on `model` when one was chosen, and called `name` (null for none), for pane list and the
+  // pane's own frame.
+  starting(id: string, start: PaneStarting): void;
   // The folder the pane's shell stands in, and whether one is running.
   shellOf(id: string): PaneShell;
   // The terminal half: the pane's shell started over in the folder, running these arguments.
@@ -97,16 +103,16 @@ export function startChoice(input: Pick<PaneDispatchInput, 'resume' | 'dispatche
 export const NOT_A_PANE_KIND: Refused = { refused: 'a pane runs a screen or a terminal' };
 
 function paneDispatchInput(raw: Record<string, unknown>): PaneDispatchInput | Refused {
-  const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as } = raw;
+  const { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, name } = raw;
   const choice = workerChoiceOf(raw.choice);
   if (!isPaneId(id)) return NO_PANE;
   if (!isFilledText(projectPath) || !isFilledText(directory)) return { refused: 'no folder was given' };
-  if (!isFilledTextOrNull(prompt) || !isFilledTextOrNull(resume) || !isFilledTextOrNull(cardId) || !isFilledTextOrNull(dispatcherPath)) {
+  if (!isFilledTextOrNull(prompt) || !isFilledTextOrNull(resume) || !isFilledTextOrNull(cardId) || !isFilledTextOrNull(dispatcherPath) || !isFilledTextOrNull(name)) {
     return { refused: 'the pane request was not one the app could read' };
   }
   if (!isPaneKindOrNull(as)) return NOT_A_PANE_KIND;
   if (choice === undefined) return { refused: 'the worker\'s model, effort or mode was not one the app could read' };
-  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice };
+  return { id, projectPath, directory, prompt, resume, cardId, dispatcherPath, as, choice, name };
 }
 
 // The action's whole run, synchronous: every pane it touches is set before the first await, so a door
@@ -118,7 +124,7 @@ function startPane(ports: PaneDispatchPorts, input: PaneDispatchInput): { output
   const { index } = paneFromId(id);
   const kind = paneKind(input, ports.platform);
   const choice = startChoice(input, ports);
-  ports.starting(id, projectPath, dispatcherPath, choice.model);
+  ports.starting(id, { projectPath, dispatcherPath, model: choice.model, name: paneTaskLabel(input.name) ?? null });
   if (resume !== null) ports.ranAs(resume, kind);
   if (kind === 'terminal') {
     ports.terminal(id, directory, terminalArguments(ports, input, index, choice));

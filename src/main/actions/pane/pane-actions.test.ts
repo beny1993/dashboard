@@ -5,35 +5,36 @@ import type { PaneDispatchInput } from './dispatch';
 import type { ScreenBack } from './restore';
 import { NO_CHOICE } from '../../../shared/workers/worker-choice';
 import { screenKey } from '../../../shared/workers/screen-key';
-import type { ChatPreferences } from '../../../shared/app/bridge';
+import type { ChatPreferences, WorktreeEntry } from '../../../shared/app/bridge';
 
 const RUN: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api', prompt: 'research the cache',
-  resume: null, cardId: null, dispatcherPath: '/work/desk', as: null, choice: NO_CHOICE,
+  resume: null, cardId: null, dispatcherPath: '/work/desk', as: null, choice: NO_CHOICE, name: null,
 };
 
 // The pane's scope before the dispatch.
 const replacing = () => new Map([['2:3', 'pane-api-3-old.scope']]);
 
 // `units` is each pane's scope as main holds it; a spawn hands the pane the next one in `spawned`.
-function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [], screen = true }: {
-  screensBack?: ScreenBack[]; screen?: boolean;
+function wired({ startScreen = () => undefined, units = new Map<string, string>(), spawned = [], stopScope = async () => undefined, screensBack = [], screen = true, worktrees = [], panesBeforeLaunch = new Map() }: {
+  screensBack?: ScreenBack[]; screen?: boolean; worktrees?: WorktreeEntry[]; panesBeforeLaunch?: Map<string, number>;
   startScreen?: () => void; units?: Map<string, string>; spawned?: string[]; stopScope?: (unit: string) => Promise<void>;
 } = {}) {
   const mainsWorkers = new Map<string, string>();
   const stops = vi.fn(stopScope);
   const logged: LogDraft[] = [];
   const configured: [number, ChatPreferences][] = [];
-  const { dispatch, send, model, modelOf, restore, forget } = paneActions({
+  let changes = 0;
+  const { dispatch, send, model, modelOf, restore, forget, names, nameOf } = paneActions({
     platform: 'linux', shellCommand: () => '/bin/zsh', userData: '/home/me/.config/Dashboard', workerOff: () => ({}), newSession: () => 'new-session', ranAs: () => undefined, startedWith: () => NO_CHOICE, defaults: () => ({ ...NO_CHOICE, everyModel: null }),
     forgetAnswers: () => undefined, mainsWorkers,
     commands: new Map([['2:3', { args: [], directory: '/work/api' }]]), setPaneCommand: () => undefined,
     shells: new Map([['2:3', { kill: () => undefined }]]), spawn: (id) => { const unit = spawned.shift(); if (unit === undefined) units.delete(id); else units.set(id, unit); }, agentStarted: () => undefined,
     startScreen, log: (draft) => logged.push(draft),
     project: () => undefined, openPanes: () => [], drop: () => undefined, scopeOf: (id) => units.get(id), stopScope: stops,
-    endClaim: () => undefined, changed: () => undefined, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
+    endClaim: () => undefined, changed: () => { changes += 1; }, agentIn: () => true, programRunsIn: () => false, screenIn: () => screen, prompt: () => null,
     kept: () => [], unclaimed: () => [], keep: () => undefined, inSession: () => false, killKept: () => undefined, pruneLeases: () => undefined, listenTo: () => undefined, takeResume: () => null, owedResumes: () => [], moveResume: () => undefined,
-    screensBack: () => screensBack, worktrees: () => [], panesBeforeLaunch: new Map(), realPath: (folder) => folder,
+    screensBack: () => screensBack, worktrees: () => worktrees, panesBeforeLaunch, realPath: (folder) => folder,
     givePane: () => undefined,
     // A screen's models under its own key, a terminal worker's under its page's main's slot.
     modelsUnder(key) {
@@ -42,7 +43,7 @@ function wired({ startScreen = () => undefined, units = new Map<string, string>(
     },
     configure: async (key, change) => { configured.push([key, change]); },
   });
-  return { dispatch, send, model, modelOf, restore, forget, mainsWorkers, stops, logged, configured };
+  return { dispatch, send, model, modelOf, restore, forget, names, nameOf, changes: () => changes, mainsWorkers, stops, logged, configured };
 }
 
 describe('paneActions', () => {
@@ -76,6 +77,49 @@ describe('paneActions', () => {
   it('reads a terminal worker\'s model against the models of the main on its page', async () => {
     const { model } = wired({ screen: false });
     expect(await model.call({ id: '2:3', name: 'opsu' })).toEqual({ refused: 'Claude has no model named opsu: sonnet' });
+  });
+
+  it('names a pane for the work started in it, cleaned into a label', async () => {
+    const { dispatch, names, nameOf } = wired();
+    await dispatch.call({ ...RUN, name: 'Fix\tthe login' });
+    expect(nameOf('2:3')).toBe('Fix the login');
+    expect(names()).toEqual({ '2:3': 'Fix the login' });
+  });
+
+  // The pane may already be open, which no opening redraws.
+  it('tells every screen when a start names a pane', async () => {
+    const { dispatch, changes } = wired();
+    await dispatch.call({ ...RUN, name: 'Fix the login' });
+    expect(changes()).toBeGreaterThan(0);
+  });
+
+  it('forgets the name at a start that names none', async () => {
+    const { dispatch, nameOf } = wired();
+    await dispatch.call({ ...RUN, name: 'Fix the login' });
+    await dispatch.call(RUN);
+    expect(nameOf('2:3')).toBeUndefined();
+  });
+
+  // A card's screen comes back without a dispatch, so the restore names it for its card itself.
+  it('names a card\'s screen that comes back after a restart, and skips a title that cleans to nothing', async () => {
+    const card = (cardId: string, title: string, index: number): WorktreeEntry => ({
+      cardId, title, projectPath: '/work/api', branch: cardId, worktreePath: `/work/api.worktrees/${cardId}`, pane: index, startedAt: '', reviewing: false,
+    });
+    const back = (index: number, cardId: string) => ({ index, directory: `/work/api.worktrees/${cardId}`, session: 's', dispatcherPath: null });
+    const { restore, names } = wired({
+      worktrees: [card('c1', 'Fix login', 4), card('c2', '\u200B', 5)],
+      panesBeforeLaunch: new Map([['c1', 4], ['c2', 5]]),
+      screensBack: [back(4, 'c1'), back(5, 'c2')],
+    });
+    await restore.call({ slot: 2, projectPath: '/work/api' });
+    expect(names()).toStrictEqual({ '2:4': 'Fix login' });
+  });
+
+  it('forgets the name when the pane is dropped', async () => {
+    const { dispatch, names, forget } = wired();
+    await dispatch.call({ ...RUN, name: 'again' });
+    forget('2:3');
+    expect(names()).toEqual({});
   });
 
   it('forgets a dropped pane\'s model, so a plain shell later opened at its id names none', async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PANE_SIZE, closeQuestion, EDITOR_INDEX, MAIN_INDEX, branchOfPane, isPaneId, isCommandPaneId, isWorker, modeOfPane, paneFromId,
-  paneLabel, paneName, sizeOfPane, startsEditor, terminalId, workersOfSlot,
+  cardPaneName, paneLabel, paneName, startName, workerAbout, sizeOfPane, paneTaskLabel, startsEditor, terminalId, workersOfSlot,
 } from './terminals';
 
 describe('paneLabel', () => {
@@ -27,13 +27,13 @@ describe('paneLabel', () => {
   // sentence that refuses to close a project — and it is numbered below the terminals.
   it('calls the editor nvim rather than a sixth terminal', () => {
     expect(paneLabel(EDITOR_INDEX)).toBe('nvim');
-    expect(paneLabel(EDITOR_INDEX, undefined, 'board.json')).toBe('nvim · board.json');
+    expect(paneLabel(EDITOR_INDEX, undefined, 'board.json')).toBe('board.json · nvim');
   });
 
-  it('adds the name after the branch, and reads without one', () => {
-    expect(paneLabel(2, undefined, 'dev server')).toBe('terminal 3 · dev server');
+  it('leads with the name, then the number and branch, and reads without one', () => {
+    expect(paneLabel(2, undefined, 'dev server')).toBe('dev server · terminal 3');
     expect(paneLabel(2, 'panes-name-themselves', 'dev server'))
-      .toBe('terminal 3 · panes-name-themselves · dev server');
+      .toBe('dev server · terminal 3 · panes-name-themselves');
   });
 });
 
@@ -58,7 +58,7 @@ describe('paneName', () => {
   });
 
   // Clearing the name is how you go back to following the title, so an empty name is no name rather
-  // than a pane labelled `terminal 3 · `. Same for a title, which a program can set to nothing at all.
+  // than a pane labelled ` · terminal 3`. Same for a title, which a program can set to nothing at all.
   it('ignores a name or a title that is blank', () => {
     expect(paneName({ typedName: '', title: 'npm test' })).toBe('npm test');
     expect(paneName({ typedName: '   ', title: '' })).toBeUndefined();
@@ -91,6 +91,43 @@ describe('paneName', () => {
   // is drawn as a `\ufffd` in the status bar and the manager's row.
   it('cuts on whole characters, not halves of one', () => {
     expect(paneName({ title: '🙂'.repeat(41) })).toBe(`${'🙂'.repeat(39)}…`);
+  });
+});
+
+describe('paneName, with the name main gave the pane', () => {
+  // Over the agent's own title, which says nothing about which card it works; under a name you typed.
+  it('reads main\'s name over a title and a typed name over both', () => {
+    expect(paneName({ taskName: 'Fix the login', title: '✳ Claude Code' })).toBe('Fix the login');
+    expect(paneName({ typedName: 'mine', taskName: 'Fix the login' })).toBe('mine');
+    expect(paneName({ taskName: '  ', title: 'npm test' })).toBe('npm test');
+  });
+
+  // A program's title is drawn at the front of the frame and the status bar, so a bidi override in it
+  // would turn the pane's number around too.
+  it('cleans a program\'s title the way it cleans main\'s name', () => {
+    expect(paneName({ title: '\u202Ebuild\u0007' })).toBe('build');
+  });
+});
+
+describe('paneTaskLabel', () => {
+  it('is one line with no tabs, so it prints as a label and a pane list column', () => {
+    expect(paneTaskLabel('Fix\tthe\nlogin\u0007  page ')).toBe('Fix the login page');
+    expect(paneTaskLabel('fix \u202Enigol\u200B')).toBe('fix nigol');
+  });
+
+  // Deleted, not spaced, and the joiners kept: Persian writes a non-joiner inside a word.
+  it('keeps a word whole across a joiner or a deleted format character', () => {
+    expect(paneTaskLabel('می\u200Cخواهم')).toBe('می\u200Cخواهم');
+    expect(paneTaskLabel('auto\u00ADmatic')).toBe('automatic');
+  });
+
+  it('is cut like any name', () => {
+    expect(paneTaskLabel('a'.repeat(50))).toBe(`${'a'.repeat(39)}…`);
+  });
+
+  it('is nothing for nothing', () => {
+    expect(paneTaskLabel(null)).toBeUndefined();
+    expect(paneTaskLabel(' \n ')).toBeUndefined();
   });
 });
 
@@ -185,5 +222,28 @@ describe('isPaneId and isCommandPaneId', () => {
     for (const id of ['', 'two', '2', '2:', ':1', '2:1:3', 3]) expect(isPaneId(id)).toBe(false);
     expect(isCommandPaneId(terminalId(-2, MAIN_INDEX))).toBe(true);
     expect(isCommandPaneId(terminalId(2, EDITOR_INDEX))).toBe(false);
+  });
+});
+
+describe('workerAbout', () => {
+  it('keeps the first words of the prompt', () => {
+    expect(workerAbout('  fix the\nflaky test  ')).toBe('fix the flaky test');
+    expect(workerAbout('one two three four five six seven eight nine')).toBe('one two three four five six seven eight…');
+  });
+});
+
+describe('startName', () => {
+  it('is the typed name, else the card\'s title, else the prompt\'s first line', () => {
+    expect(startName('cache study', 'Fix login', 'go')).toBe('cache study');
+    expect(startName(undefined, 'Fix login', 'go')).toBe('Fix login');
+    // What the app adds after the prompt (a worktree's neighbours) is no part of its name.
+    expect(startName(undefined, undefined, 'fix the test\n\nOther workers in worktrees')).toBe('fix the test');
+  });
+});
+
+describe('cardPaneName', () => {
+  it('says a review is one, beside the pane that worked the card', () => {
+    expect(cardPaneName({ title: 'Fix login', reviewing: false })).toBe('Fix login');
+    expect(cardPaneName({ title: 'Fix login', reviewing: true })).toBe('review: Fix login');
   });
 });

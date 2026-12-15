@@ -11,7 +11,7 @@ import { EFFORTS, PERMISSION_MODES, typedChoice, type WorkerChoice } from '../..
 import { asksForReport, oneLine } from '../../shared/workers/done-report';
 import { isAppQuestion } from './app-question';
 import { isFilledText, isProcessId } from '../actions/input';
-import { isCommandPaneId } from '../../shared/panes/terminals';
+import { isCommandPaneId, paneTaskLabel } from '../../shared/panes/terminals';
 import { flagOf, readFlagList, readFlagMap, readFlagWords, type FlagMap } from '../command/flags';
 import { LONGEST_BASH_MS } from '../jobs/job-cli';
 
@@ -68,7 +68,8 @@ export const HOOK_VERBS: readonly string[] = ['notify', 'failed'];
 
 // `choice` is --model, --effort and --mode (worker-choice.ts). `from` is --from, the ref a --worktree
 // one is made at, left out for the base branch.
-export type RunWords = { prompt: string; card: string | null; worktree: boolean; from?: string; folder: string | null; as: PaneKind | null; choice: WorkerChoice };
+// `name` is --name, what the pane is called while the worker is in it, left out for its card's or prompt's.
+export type RunWords = { prompt: string; card: string | null; worktree: boolean; from?: string; folder: string | null; as: PaneKind | null; choice: WorkerChoice; name?: string };
 
 // What a worker's hooks say beside its state: a Stop hook its last message, a prompt hook who put the
 // prompt in (UserPromptSubmit's `source`) and whether the prompt is one main handed the worker, ending
@@ -103,13 +104,13 @@ export const refused = (output: string): SessionReply => ({ ok: false, output })
 export const SESSION_USAGE = `pane — the Dashboard panes of the project you are in
 
   pane start [--project <name|aka>] [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]
-             [--model <name|alias>] [--effort <level>] [--mode <permission mode>]
+             [--model <name|alias>] [--effort <level>] [--mode <permission mode>] [--name <words>]
              [--first] [--after <card id>] "<prompt>"
   pane queue [<queue id>]
   pane unqueue <queue id>
   pane claim [--project <name|aka>]
   pane run <id> [--card <card id> | --worktree [--from <ref>] | --in <folder>] [--terminal]
-           [--model <name|alias>] [--effort <level>] [--mode <permission mode>] "<prompt>"
+           [--model <name|alias>] [--effort <level>] [--mode <permission mode>] [--name <words>] "<prompt>"
   pane list [--all] [--reports]
   pane send <id> "<text>"
   pane model <id> <name|alias>
@@ -163,7 +164,9 @@ Claude screen as its next prompt, asking a worker for its report; /model, /effor
 as the command it is, asking for none, and refused on a screen, where it is the screen's own. model
 moves a running worker onto another model, keeping its conversation: a screen's session switches
 as its own /model would, refused for a name it does not offer; a terminal's Claude Code is typed
-/model <name>. list shows the model from then on. finish releases a worker whose work is in: its card is
+/model <name>. list shows the model from then on. --name is what the pane is called while the
+worker is in it, on its bar, the status bar and list's label column; left out, a --card run's pane is
+called by the card's title and any other by its prompt's first words. A name is a label only. finish releases a worker whose work is in: its card is
 Done or Cancelled, or the branch of the worktree it is in has a merged pull request; it refuses
 otherwise. report prints the pane's line from list and the last
 message its worker ended a turn with. status prints each pane's line with its card, branch, open
@@ -202,7 +205,7 @@ function paneId(word: string | undefined, command: string): string | Parsed {
 }
 
 // run's flags, which start takes too, and start's own.
-const RUN_FLAGS = ['card', 'in', 'from', 'model', 'effort', 'mode'];
+const RUN_FLAGS = ['card', 'in', 'from', 'model', 'effort', 'mode', 'name'];
 const RUN_SWITCHES = ['worktree', 'screen', 'terminal'];
 const START_FLAGS = [...RUN_FLAGS, 'project', 'after'];
 const START_SWITCHES = [...RUN_SWITCHES, 'first'];
@@ -226,9 +229,13 @@ function parseRunWords(read: FlagMap, verb: 'run' | 'start'): RunWords | Parsed 
   if (from === '') return refuse('--from needs a branch or a commit');
   const choice = typedChoice(flags.get('model') ?? null, flags.get('effort') ?? null, flags.get('mode') ?? null);
   if (typeof choice === 'string') return refuse(choice);
+  // Cleaned here, where it enters, so a queued one lists as the pane's bar will show it.
+  const typedName = flags.get('name');
+  const name = typedName === undefined ? undefined : paneTaskLabel(typedName);
+  if (typedName !== undefined && name === undefined) return refuse('--name needs the few words the pane is called by');
   const prompt = read.positional.join(' ');
   if (prompt.trim() === '') return refuse(`pane ${verb} needs a prompt for the worker`);
-  return { prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice };
+  return { prompt, card, worktree, ...(from === undefined ? {} : { from }), folder, as, choice, ...(name === undefined ? {} : { name }) };
 }
 
 // The words read as flags and prompt, a repeated flag keeping its last value.

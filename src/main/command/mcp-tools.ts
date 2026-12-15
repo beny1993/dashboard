@@ -46,6 +46,7 @@ const flag = (name: string, description: string, type: ParameterType = 'string',
 const PROJECT = flag('project', 'a project name or aka from ~/.dashboard/projects.yaml');
 const CARD = word('id', 'card id, or any start of it only one card has');
 const PANE = word('id', 'pane id <page>:<pane>, as pane_claim prints it');
+const NAME = flag('name', 'what the pane is called on its bar and in pane_list; the card title or prompt\'s first words when left out');
 const FROM = flag('from', 'with worktree: the branch to work on, or commit to stand detached at, rather than a new branch off the base');
 const TAB = word('tab', 'tab id, as browser_open or browser_tabs prints it', 'number');
 const REF = word('ref', 'a ref from browser_snapshot, such as e3');
@@ -95,7 +96,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     word('prompt', 'the task'), flag('project', 'on that project\'s page, opening the project; refused to a project\'s main for another project'), flag('card', 'run in the worktree this card was shipped into'),
     flag('worktree', 'run in a throwaway worktree', 'boolean'), FROM, flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
-    flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'),
+    flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME,
     flag('first', 'at the head of the queue, behind any queued review', 'boolean'), flag('after', 'held until this card is Done or Cancelled'), ...CHOICE]),
   tool('pane queue', 'What is queued for a worker slot, in order, each with why it waits, and what holds them all; with a queue id, where that one went, the pane it started in included', [
     optionalWord('queue-id', 'queue id, as pane_start or board_ship printed it')]),
@@ -105,7 +106,7 @@ export const DASHBOARD_TOOLS: readonly DashboardTool[] = [
     PANE, word('prompt', 'the task'), flag('card', 'run in the worktree this card was shipped into'),
     flag('worktree', 'run in a throwaway worktree', 'boolean'), FROM, flag('in', 'run in this existing folder'),
     flag('terminal', 'Claude Code in the pane\'s terminal rather than a screen', 'boolean'),
-    flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), ...CHOICE]),
+    flag('screen', 'a Claude screen, where the terminal is the default', 'boolean'), NAME, ...CHOICE]),
   tool('pane list', 'Every pane and whether its worker is running, blocked or done', [
     flag('all', 'every open project', 'boolean'), flag('reports', 'with the end of each last message', 'boolean')]),
   tool('pane send', 'Type text into a pane and press Enter, or hand it to a screen as its next prompt; /model, /effort and /fast ask no report', [PANE, word('text', 'the text')]),

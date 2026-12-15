@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, withJobs, workerAbout, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
+import { pausedAtWork, pausedOnlyOnCi, queuedRows, waitingText, withJobs, workerCount, workerRows, workerStatus, workersHeading, withdrawTarget, type DispatchedWorker, type WorkerStatus } from './worker-roster';
 import { paneLink, splitAtPaneLinks } from './pane-link';
 import { PAUSE_CEILING_MS } from './done-report';
 
@@ -46,13 +46,13 @@ describe('worker roster', () => {
   it('lists rows by state, keeping the order they came in within each', () => {
     const workers = [worker('2:1', 'idle'), worker('2:2', 'done'), worker('2:3', 'blocked'), worker('2:4', 'done')];
     expect(workerRows(workers, {}, 0).map((row) => row.choice)).toEqual(['2:3', '2:2', '2:4', '2:1']);
-    expect(workerRows(workers, {}, 0)[0]).toEqual({ name: 'api · terminal 4', detail: 'blocked · go', choice: '2:3' });
+    expect(workerRows(workers, {}, 0)[0]).toEqual({ name: 'api · go · terminal 4', detail: 'blocked', choice: '2:3' });
   });
 
   it("says whether a worker's prompt cache is warm, and nothing for one that has not used it", () => {
     const workers = [worker('2:1', 'working'), worker('2:2', 'working'), worker('2:3', 'working')];
     const caches = { '2:1': { at: 0, tier: '1h' as const }, '2:2': { at: 0, tier: '5m' as const } };
-    expect(workerRows(workers, caches, 18 * 60_000).map((row) => row.detail)).toEqual(['working · warm 42m · go', 'working · cold · go', 'working · go']);
+    expect(workerRows(workers, caches, 18 * 60_000).map((row) => row.detail)).toEqual(['working · warm 42m', 'working · cold', 'working']);
   });
 
   it('says idle once the agent is gone, whatever its hooks last said', () => {
@@ -67,7 +67,7 @@ describe('worker roster', () => {
   it('lists a stalled worker after working and before a pause, saying how long it has been silent', () => {
     const stalled = { ...worker('2:1', 'stalled'), detail: 'stalled, silent 25 minutes' };
     expect(workerRows([worker('2:2', 'paused'), stalled, worker('2:3', 'working')], {}, 0).map((row) => row.detail))
-      .toEqual(['working · go', 'stalled, silent 25 minutes · go', 'paused · go']);
+      .toEqual(['working', 'stalled, silent 25 minutes', 'paused']);
     expect(workerCount([stalled, worker('2:3', 'working')])).toBe('2 workers: 1 working, 1 stalled');
   });
 
@@ -76,12 +76,13 @@ describe('worker roster', () => {
     expect(waitingText({ background: 1, scheduled: 1 })).toBe('waiting on 1 background task and 1 wakeup');
     expect(waitingText({ background: 2, scheduled: 1, tasks: ['pnpm dev', 'pr wait 12'] })).toBe('waiting on 2 background tasks (pnpm dev; pr wait 12) and 1 wakeup');
     const paused = { ...worker('2:1', 'paused'), detail: waitingText({ background: 0, scheduled: 2 }) };
-    expect(workerRows([worker('2:2', 'done'), paused], {}, 0).map((row) => row.detail)).toEqual(['waiting on 2 wakeups · go', 'done · go']);
+    expect(workerRows([worker('2:2', 'done'), paused], {}, 0).map((row) => row.detail)).toEqual(['waiting on 2 wakeups', 'done']);
   });
 
-  it('keeps the first words of the prompt', () => {
-    expect(workerAbout('  fix the\nflaky test  ')).toBe('fix the flaky test');
-    expect(workerAbout('one two three four five six seven eight nine')).toBe('one two three four five six seven eight…');
+  // A worker restored with no name has an empty about: the row reads by its number alone, never
+  // ` · terminal 4`.
+  it('names a row by its number alone when the worker has no name', () => {
+    expect(workerRows([{ ...worker('2:3', 'working'), about: '' }], {}, 0)[0].name).toBe('api · terminal 4');
   });
 });
 

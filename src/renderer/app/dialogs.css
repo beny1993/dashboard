@@ -320,8 +320,10 @@
   white-space: nowrap;
 }
 
-/* A prompt in the history search is one line however long it is; the box gets it whole. */
-.chat-history .search-name {
+/* A prompt in the history search is one line however long it is; the box gets it whole. So is a
+   worker's row in a popup, its task name up to 40 characters between the project and the number. */
+.chat-history .search-name,
+.anchored-list .search-name {
   overflow: hidden;
   min-width: 0;
   text-overflow: ellipsis;

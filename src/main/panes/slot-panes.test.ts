@@ -28,6 +28,7 @@ function sources(overrides: Partial<SlotPaneSources> = {}): SlotPaneSources {
     workerScreens: () => ({ has: () => false, working: () => undefined, ids: () => [], folder: () => undefined }),
     agentsAtWork: { works: () => false },
     pausedOn: () => null,
+    names: () => ({}),
     ...overrides,
   };
 }
@@ -89,10 +90,11 @@ describe('slotPanes', () => {
     expect(inTurn.pausedOn(0, 1)).toBeNull();
   });
 
-  it('lists every page with its workers, the screens and which pages have their editor running', () => {
+  it('lists every page with its workers, the screens, which pages have their editor running and the panes\' names', () => {
     const projects = [project('/work/crm'), undefined];
-    expect(slotPanes(sources({ projects })).openProjects()).toEqual({
-      projects: [project('/work/crm'), null], panes: [[1, 2, 3], []], manager: [], screens: [], editors: [0],
+    const names = { [terminalId(0, 1)]: 'Fix the login' };
+    expect(slotPanes(sources({ projects, names: () => names })).openProjects()).toEqual({
+      projects: [project('/work/crm'), null], panes: [[1, 2, 3], []], manager: [], screens: [], editors: [0], names,
     });
   });
 

@@ -129,9 +129,9 @@ export function droppedPathsText(paths: string[], shellCommand: string): string 
 // `-c set title titlestring=%t` is what makes the editor pane say which file it has open. nvim's
 // 'title' is off by default, so without it nvim never prints the title escape sequence and the pane
 // reads a bare `nvim` forever. `titlestring` is set with it because nvim's own default title is
-// `board.json (/Users/you/project) - Nvim` — the folder you are already in, and a second "Nvim" after
-// the one paneLabel puts at the front — and the status bar is one line with no room for it. `%t` is
-// the file's tail, so the pane reads `nvim · board.json`. `-c` runs after the user's config, so it
+// `board.json (/Users/you/project) - Nvim` — the folder you are already in, and a second "Nvim" before
+// the one paneLabel puts at the end — and the status bar is one line with no room for it. `%t` is
+// the file's tail, so the pane reads `board.json · nvim`. `-c` runs after the user's config, so it
 // wins over a config that left 'title' off or set a titlestring of its own.
 export function editorArguments(shellCommand: string, socket: string): string[] {
   return asPaneProcess(shellCommand, `nvim --listen ${programWord(socket, shellCommand)} `
