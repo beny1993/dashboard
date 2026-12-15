@@ -244,7 +244,7 @@ function renderStatus(rowsOnly = false): void {
   // bell is marked again so you can see it from another page.
   tabStrip.render(pages.map((entry, index) => ({
     name: entry.project.name, active: index === activeIndex, waiting: anyWaiting([...mainEntry(entry), ...allPanes(entry)]),
-    manager: entry.manager !== null,
+    manager: !isProjectPage(entry),
   })));
   modeSwitch.render(page.mode, page.manager === null && !page.project.missing);
   addPaneButton.render(showsAddPane(page.mode, page.workers !== null));
