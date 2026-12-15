@@ -142,7 +142,7 @@ still records `[]`, and a kept shell's `['-l']` is read back as `[]`
 `-ilc` panes (editor, agents) are a separate case: they run a command, not
 the user's own prompt.
 
-## panes-decision-3: A worker's place is kept beside its number and drawn as a flex order
+## panes-decision-4: A worker's place is kept beside its number and drawn as a flex order
 
 The workers' order is a list of pane numbers on the page's `layout`
 (`src/shared/panes/pane-arrangement.ts`), saved in `session.json` with the

@@ -65,7 +65,7 @@ is the interrupt, off a mac copy and paste have keys of their own, listed in
 Ctrl+H; a mac copies and pastes with Cmd as anywhere.
 
 The panes are laid out by mouse or by key, and the layout comes back after a
-restart (panes-decision-3). Drag the line between main and the worker list to
+restart (panes-decision-4). Drag the line between main and the worker list to
 make main wider or narrower, or press the grow and shrink keys (Alt+= and
 Alt+-) in main. Drag the edge along a worker's foot to trade height with the
 worker below it, or press the same keys in the worker: a worker grows against

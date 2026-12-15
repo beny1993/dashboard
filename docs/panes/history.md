@@ -52,4 +52,4 @@ One line per merged change: date and why.
 - 2026-12-14 — Fresh worktrees' shells start: node-pty 1.1.0's tarball ships the prebuilt
   spawn-helper without its exec bit, so the node-pty patch sets it
 - 2026-12-15 — Panes are resized, moved and reordered with the mouse and by key, and the layout is
-  kept in the session (panes-decision-3): the split was fixed at half and the list at number order
+  kept in the session (panes-decision-4): the split was fixed at half and the list at number order
