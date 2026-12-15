@@ -75,8 +75,8 @@ import { redrawJobCards } from './chat/chat-entries';
 // Pane and terminal building left here for page.ts when this file reached the 600-line ceiling, which
 // is the seam it had named for itself. What is left is plumbing: which page is in front, what the
 // status bar says, what the session file holds, and where a key goes. The next feature that needs room
-// splits again, and the seam then is the session: saveSession, applyLayout and restore, with the
-// `restoring` flag they share with comeHome and focusMode.
+// splits again, and the seam then is the session: saveSession and restore, with the `restoring` flag
+// they share with comeHome and focusMode (applyLayout has already gone, to app/apply-layout.ts).
 
 // board-writes.ts says why the app's own board writes are reported.
 const boardWrites = reportBoardWrites(window.dashboard);
