@@ -1,0 +1,11 @@
+{
+  "id": "060a588b-7410-4cec-8d36-5fad5b5250ae",
+  "title": "Panes are resized, moved and reordered with the mouse",
+  "notes": "Benyamin asked: make the panes (tabs) draggable, movable and resizable by mouse.\n\n- Drag the divider between main and the workers to resize; drag the dividers between workers to resize them.\n- Drag a pane by its title bar to move it to another slot (reorder).\n- Sizes persist across an app restart.\n- Keyboard first (conventions-rule-1): every mouse gesture has a key too; new keys are rows in src/shared/keys/actions.ts and in help.ts (keys-rule-2).\n- A mouse gesture on a board makes that board active first.\n- Size and drop-target math goes in small decision modules with tests (workflow-rule-2); DOM behaviour is checked by hand.\n- Update the panes/layout feature docs in the same PR.\n- Push to the fork remote and open the PR on naeemba/dashboard (gh pr create -R naeemba/dashboard).",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-15T11:29:34.166Z",
+  "updatedAt": "2026-12-15T11:29:34.166Z",
+  "column": "Backlog",
+  "order": 5
+}
