@@ -74,10 +74,11 @@ aside, are 702 MB on disk where two npm copies of the same packages were 1.4 GB.
   installed mac app (panes README). It also sets the exec bit on the prebuilt mac `spawn-helper`s,
   which the 1.1.0 tarball ships as 0644. Drop it once a node-pty release fixes both.
 - `sideEffectsCache: false`: pnpm caches a package as its install script left it and restores that
-  copy, file modes included, without running the script again. A machine that built node-pty before
-  the patch gave `spawn-helper` its exec bit kept restoring the 0644 build: on 2026-12-15 the
-  v2.75.0 release on Linux failed `spawn-helper.test.ts`, `pnpm install --force` still gave 0644,
-  and only `--config.side-effects-cache=false` gave 0755; on a mac the same cache starts no shell
+  copy, file modes included, without running the script again. A cached node-pty build stored under
+  the current patch's key had `spawn-helper` without its exec bit (which build wrote it is not
+  known), and pnpm kept restoring it at 0644: on 2026-12-15 the v2.75.0 release on Linux failed
+  `spawn-helper.test.ts`, `pnpm install --force` still gave 0644, and only
+  `--config.side-effects-cache=false` gave 0755; on a mac the same cache starts no shell
   (`posix_spawnp failed`). CI never saw it, its store being fresh. The cost: node-pty's install
   script runs on every install, about 2 s on Linux. `scripts/node-pty-built.mjs` does not chmod as a
   belt: a cached build's files are hard links into the store, so a chmod there changes every

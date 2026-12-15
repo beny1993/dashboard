@@ -12,8 +12,8 @@ overrides:
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
 
-# pnpm's cached build of node-pty outlives a patch change: one from before the exec-bit patch
-# kept restoring spawn-helper at 0644 (workflow-decision-3).
+# A cached node-pty build, stored under the current patch, kept restoring spawn-helper at 0644
+# (workflow-decision-3).
 sideEffectsCache: false
 
 onlyBuiltDependencies:
