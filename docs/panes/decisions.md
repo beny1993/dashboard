@@ -160,15 +160,22 @@ host too old to say one counts as another build. Another, not older: a
 development build shares the installed app's host, so the notice and the row
 say "another version". `hostBuildVerdict` in `host-build.ts` decides:
 
-- Same build: adopted, as before.
+- Same build: adopted, as before. Two builds of one commit share a stamp, so
+  a rebuild that changed only node-pty is adopted too. Such a host, or one
+  whose spawns fail for a reason a fresh one would not hit, stops itself once a
+  spawn in it fails while it holds no shell (`hostLeaves` in
+  `pane-host-server.ts`), after its 127 has reached the app. The app reaches
+  the host again, which starts this build's, rather than running its shells
+  itself. A spawn it had not answered yet ends, and is not sent again: one
+  that crashed the host would crash each host after it.
 - Another build holding no shells: replaced quietly, at launch before `ready`
   settles, and again whenever the last shell it held ends or a spawn in it
   fails while it holds none. Nothing is lost, and the person never has to stop
-  it. The app decides this, not the host: a host can't exit under a connected
-  app, which would then run its shells itself, and a host in the field runs its
-  own old idle rule. A replace the app started by itself that a shell held up
-  is tried again once that shell ends, since the host then holds nothing; a
-  spawn that fails there exits 127 and leaves it empty too.
+  it. The app decides this, not the host: a host in the field runs its own old
+  idle rule, which never exits under a connected app. A replace the app
+  started by itself that a shell held up is tried again once that shell ends,
+  since the host then holds nothing; a spawn that fails there exits 127 and
+  leaves it empty too.
 - Another build holding shells: kept, so no shell or Claude conversation is
   lost to an update, and the status bar says `Terminals run on another version,
   and new ones may fail · Ctrl+Shift+G to replace them`. A new terminal starts

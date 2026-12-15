@@ -54,7 +54,7 @@ export function attempt(socketPath: string): Promise<net.Socket | null> {
 // What the host's socket does with each app that connects, here rather than in pane-host-entry.ts so
 // the test drives the same wiring the host runs. `token` is the pipe's on Windows (paneHostAddress).
 // The screen host's socket does the same with its own messages (screen-host-entry.ts).
-type AppServer<To> = { receive(message: To): void; connect(answer: (message: { type: string }) => void, proof?: string): void; disconnect(): void };
+type AppServer<To> = { receive(message: To): void; connect(answer: (message: { type: string }, sent?: () => void) => void, proof?: string): void; disconnect(): void };
 
 export function acceptApps<To extends { type: string }>(server: AppServer<To>, token?: string): (socket: net.Socket) => void {
   let current: net.Socket | null = null;
@@ -78,7 +78,7 @@ export function acceptApps<To extends { type: string }>(server: AppServer<To>, t
         return;
       }
       current = socket;
-      server.connect((answer) => socket.write(line(answer)), proof);
+      server.connect((answer, sent) => socket.write(line(answer), sent), proof);
     }));
     socket.on('close', () => {
       if (current !== socket) return;

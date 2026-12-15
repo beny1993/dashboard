@@ -226,7 +226,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   Windows.
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
-  and the spawn's own error.
+  and the spawn's own error. When the host held no other shell, it stops and
+  the app starts a new one, so the next try runs fresh code (panes-decision-3).
 - Given the editor open with a file in it, when the app quits and opens again,
   then the same nvim is back with the file, and the scrollback key and a path in
   a pane reach it.

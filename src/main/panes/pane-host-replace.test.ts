@@ -41,12 +41,16 @@ function request(key: string, unit: string | null = null): SpawnRequest {
 
 // A host listening at `socketPath` that stops listening when it would exit, as pane-host-entry.ts's
 // does. `keys` are the shells it runs already, each in a scope named after its key's number; `stubborn`
-// is true for all of them, or names the one that outlives its kill.
-function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false): void {
+// is true for all of them, or names the one that outlives its kill. A spawn of a key in `fails` throws,
+// as one does in a host whose node-pty cannot start a shell.
+function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false, fails: string[] = []): void {
   prepareHostSocket(process.platform, socketPath);
   const listener = net.createServer();
   const own: net.Socket[] = [];
-  const host = paneHostServer(({ key }) => endingShell(100, stubborn === true || stubborn === key, key), () => {
+  const host = paneHostServer(({ key }) => {
+    if (fails.includes(key)) throw new Error('posix_spawnp failed.');
+    return endingShell(100, stubborn === true || stubborn === key, key);
+  }, () => {
     listener.close();
     for (const socket of own) socket.destroy();
   }, build);
@@ -198,6 +202,25 @@ describe('a pane host of another build', () => {
     expect(client.liveKeys()).toEqual([]);
   });
 
+  it('is replaced once a spawn in it fails while it holds nothing else', async () => {
+    const socketPath = socketOf();
+    const kept = paneKey('/project', 1);
+    const failing = paneKey('/project', 2);
+    startHost(socketPath, 'old', [kept], false, [failing]);
+    let launched = 0;
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: () => undefined });
+    await client.ready;
+    // The spawn is still unanswered when the kill's exit arrives, so that exit leaves it counted and
+    // only the spawn's 127 empties the host.
+    client.killKept(kept);
+    const shell = client.spawn(request(failing));
+    const exited = new Promise<ShellExit>((resolve) => shell.onExit(resolve));
+    expect(await exited).toMatchObject({ exitCode: 127, unstarted: 'posix_spawnp failed.' });
+    expect(await client.replace()).toEqual({ outcome: 'replaced' });
+    expect(launched).toBe(1);
+    expect(client.runsOlderBuild()).toBe(false);
+  });
+
   it('is adopted when it is this build', async () => {
     const socketPath = socketOf();
     startHost(socketPath, 'new', [paneKey('/project', 1)]);
@@ -207,6 +230,32 @@ describe('a pane host of another build', () => {
     expect(client.runsOlderBuild()).toBe(false);
     expect(client.liveKeys()).toEqual([paneKey('/project', 1)]);
     expect(launched).toBe(0);
+  });
+
+  it('stops when a spawn in it fails while it holds nothing, ending the spawns it never answered, and the next starts', async () => {
+    const socketPath = socketOf();
+    const failing = paneKey('/project', 1);
+    const next = paneKey('/project', 2);
+    // This build's stamp, and still a node-pty that cannot start a shell: two builds of one commit.
+    startHost(socketPath, 'new', [], false, [failing, next]);
+    let launched = 0;
+    const lost: string[] = [];
+    const client = paneHost({ socket: socketPath, build: 'new', launch: () => { launched += 1; startHost(socketPath, 'new'); }, lost: (message) => lost.push(message) });
+    await client.ready;
+    const reached = told(client);
+    const first = client.spawn(request(failing));
+    const second = client.spawn(request(next));
+    const exits = [first, second].map((shell) => new Promise<ShellExit>((resolve) => shell.onExit(resolve)));
+    expect(await exits[0]).toMatchObject({ exitCode: 127 });
+    expect(await exits[1]).toMatchObject({ exitCode: 1, lost: 'the pane host stopped before it started the pane' });
+    await reached;
+    expect(launched).toBe(1);
+    expect(client.holds()).toBe(true);
+    const again = client.spawn(request(next));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(again.pid).toBe(100);
+    expect(client.liveKeys()).toEqual([next]);
+    expect(lost).toEqual([]);
   });
 
   it('is not said when no host answered at all', async () => {
