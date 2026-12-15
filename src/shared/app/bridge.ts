@@ -29,7 +29,7 @@ import type { ListedJob } from '../jobs/listed-job';
 import type { QueueStanding } from '../workers/worker-roster';
 import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
-import type { UpdateState } from './update';
+import type { UpdateView } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
 import type { CardLink, Triage } from '../friction/friction-triage';
 
@@ -168,11 +168,13 @@ export type DashboardBridge = {
   // The what's-new popup's record: what this build carries in, what the app last showed back.
   recordWhatsNew(current: ShownRecord): Promise<LastShown>;
   // The in-app update (docs/updates): the state main holds, pushed on every change, and its actions.
-  readUpdate(): Promise<UpdateState>;
-  onUpdateChange(listener: (state: UpdateState) => void): void;
+  readUpdate(): Promise<UpdateView>;
+  onUpdateChange(listener: (view: UpdateView) => void): void;
   checkUpdate(): Promise<{ output: string } | Refused>;
   downloadUpdate(): Promise<{ output: string } | Refused>;
   restartToUpdate(): Promise<{ output: string } | Refused>;
+  // The pane host of an older build replaced, ending every terminal (panes-decision-3).
+  replaceTerminals(): Promise<{ output: string } | Refused>;
   // The banner a ringing pane raises. An OS notification belongs to main, the way openExternal does:
   // main is the side macOS knows the app by. The pane's id travels with it so a click on the banner
   // can be answered with the pane it was raised for. A status-bar error has no pane: its banner only

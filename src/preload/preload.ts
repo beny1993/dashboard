@@ -20,6 +20,7 @@ const bridge: DashboardBridge = {
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   restartToUpdate: () => ipcRenderer.invoke('update:restart'),
+  replaceTerminals: () => ipcRenderer.invoke('update:terminals'),
   notify: (title, body, paneId) => ipcRenderer.send('notification:show', title, body, paneId),
   onNotificationClick: (listener) =>
     ipcRenderer.on('notification:click', (_event, paneId) => listener(paneId)),

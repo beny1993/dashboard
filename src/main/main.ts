@@ -213,7 +213,7 @@ const paneHostEntry = path.join(buildFolder, 'pane-host-entry.js');
 const paneAddress = paneHostAddress(process.platform, app.getPath('userData'));
 const shellHost = paneHost({
   socket: paneAddress?.socket ?? null,
-  token: paneAddress?.token, older: olderHostSockets(process.platform, app.getPath('userData'), paneAddress?.token),
+  token: paneAddress?.token, older: olderHostSockets(process.platform, app.getPath('userData'), paneAddress?.token), build: __BUILD_VERSION__,
   launch: () => {
     if (paneAddress !== null) launchPaneHost(process.env.SHELL, paneHostEntry, paneAddress.socket, app.getPath('home'), paneAddress.tokenFile);
   },
@@ -507,7 +507,10 @@ table.handle('settings:read', () => ({ settings, shellCommand }));
 const updates = updateActions({
   table, send: (channel, state) => liveWindow()?.webContents.send(channel, state), running: __BUILD_VERSION__,
   enabled: () => settings.updates.check, log: (draft) => logStore.log(draft),
+  terminals: { older: shellHost.runsOlderBuild, replace: shellHost.replace },
 });
+// A pane host of an older build kept for its shells is said once it has answered (panes-decision-3).
+void shellHost.ready.then(updates.terminalsChanged);
 registerPaneChannels(table, {
   shells, screens: paneScreens, restart: (id) => { void pane.restart.call({ id }); },
   land: (paneId) => { void project.focus.call(paneFromId(paneId)); },

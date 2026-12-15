@@ -5,6 +5,7 @@ import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
 import { updateInstall } from './install';
 import { updateRestart } from './restart';
+import { updateTerminals } from './terminals';
 
 const RELEASE: Release = { version: '2.45.0', notes: [], url: 'https://example.com', assets: [] };
 const ANSWER = { tag_name: 'v2.45.0', html_url: 'https://example.com', body: '', assets: [] };
@@ -115,6 +116,24 @@ describe('update.restart', () => {
   it('refuses with nothing downloaded', async () => {
     const restart = bind(updateRestart, { ...held({ kind: 'available', release: RELEASE }), verify: vi.fn(), quit: vi.fn() });
     await expect(restart.call({})).resolves.toEqual({ refused: 'no update is downloaded to restart into' });
+  });
+});
+
+describe('update.terminals', () => {
+  it('replaces the older terminals and tells the window, or says they did not all stop', async () => {
+    const changed = vi.fn();
+    const replaced = bind(updateTerminals, { older: () => true, replace: async () => true, changed });
+    await expect(replaced.call({})).resolves.toEqual({ output: 'the terminals run this version now: Enter in a pane starts its shell again' });
+    const stuck = bind(updateTerminals, { older: () => true, replace: async () => false, changed });
+    await expect(stuck.call({})).resolves.toEqual({ refused: 'the older terminals did not all stop, so they still run the older version' });
+    expect(changed).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses, and replaces nothing, when the terminals run this version', async () => {
+    const replace = vi.fn(async () => true);
+    await expect(bind(updateTerminals, { older: () => false, replace, changed: vi.fn() }).call({}))
+      .resolves.toEqual({ refused: 'the terminals already run this version' });
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 

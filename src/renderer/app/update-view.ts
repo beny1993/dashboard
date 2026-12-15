@@ -1,6 +1,6 @@
 import type { DashboardBridge } from '../../shared/app/bridge';
 import { clampIndex } from '../../shared/app/clamp-index';
-import { UPDATE_ROW_LABELS, updateFooter, updateNotice, updateRows, updateTitle, type UpdateRow, type UpdateState } from '../../shared/app/update';
+import { UPDATE_ROW_LABELS, updateFooter, updateNotice, updateRows, updateTitle, type UpdateRow, type UpdateView } from '../../shared/app/update';
 import { failureText } from '../../shared/errors/failure';
 import { labelled } from './icons';
 import { answerKeys, openOverlay, searchRowElement } from './overlay';
@@ -11,14 +11,14 @@ import { isModified } from '../keys/shortcuts';
 // downloaded, and the dialog the updates key opens. Every row is something main's update actions do;
 // what the rows are is updateRows'.
 
-let current: UpdateState = { kind: 'none' };
+let current: UpdateView = { kind: 'none' };
 // The open dialog's redraw, so a change main pushes lands on it as well as on the status bar.
 let redraw: (() => void) | null = null;
 
 // From launch: the state main already holds, then every change. `key` is the updates key as the help
 // dialog spells it, read on each change so a rebinding is said.
 export function watchUpdates(bridge: DashboardBridge, notice: (message: string) => void, key: () => string): void {
-  const take = (state: UpdateState): void => {
+  const take = (state: UpdateView): void => {
     current = state;
     notice(updateNotice(state, key()));
     redraw?.();
@@ -59,7 +59,7 @@ export function openUpdates(bridge: DashboardBridge, report: (message: string) =
 
     function choose(row: UpdateRow): void {
       if (row === 'whats-new' && current.kind !== 'none') return close(openReleaseNotes(bridge, current.release));
-      const request = row === 'update' ? bridge.downloadUpdate() : bridge.restartToUpdate();
+      const request = row === 'update' ? bridge.downloadUpdate() : row === 'terminals' ? bridge.replaceTerminals() : bridge.restartToUpdate();
       say('');
       request.then(answered, (error: unknown) => report(`Update failed: ${failureText(error)}`));
     }
