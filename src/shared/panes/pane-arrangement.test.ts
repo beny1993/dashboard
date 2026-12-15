@@ -3,6 +3,7 @@ import {
   arrange, clampSplit, drawnWeights, evenLayout, keepOpen, keptOrder, moveTo, openBelow, parseLayout, resizeLayout, resizePair,
   resizePartner, splitAt, stepOrder, weightOf, withWeights,
 } from './pane-arrangement';
+import type { PaneLayout } from './pane-arrangement';
 
 describe('splitAt', () => {
   it('reads the pointer as a share of the view, kept off either edge', () => {
@@ -166,14 +167,21 @@ describe('parseLayout', () => {
     expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
   });
 
+  it('keeps a weight a resize beside a folded worker stored under a quarter', () => {
+    const shrink = (layout: PaneLayout | undefined) => layout && resizeLayout(layout, [1, 2, 3], (index) => index === 3, 1, -1);
+    const layout = shrink(shrink(shrink({ ...evenLayout(), weights: [null, 0.5, 0.5, 2] })));
+    expect(layout?.weights[1]).toBe(0.125);
+    expect(parseLayout(JSON.parse(JSON.stringify(layout)))).toEqual(layout);
+  });
+
   it('answers the even layout for nothing at all, or a file from before it was saved', () => {
     expect(parseLayout(undefined)).toEqual(evenLayout());
     expect(parseLayout('wide')).toEqual(evenLayout());
   });
 
   it('drops what is not a sound value, field by field', () => {
-    expect(parseLayout({ split: 2, order: [0, 2, 'x', 1.5, -1], weights: [0.1, 'big', 2, 100] }))
-      .toEqual({ split: 0.8, order: [2], weights: [null, null, 2, null] });
+    expect(parseLayout({ split: 2, order: [0, 2, 'x', 1.5, -1], weights: [0, 'big', 2, 100, -1] }))
+      .toEqual({ split: 0.8, order: [2], weights: [null, null, 2, null, null] });
   });
 });
 

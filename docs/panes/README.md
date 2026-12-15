@@ -71,7 +71,8 @@ in main. Drag the line along a worker's foot, the one between it and the worker
 below, to trade height with that worker, or press the same keys in the worker: a
 worker grows against the next open one below, or the one above at the bottom of
 the list. A line with no open worker under it takes no hold. Neither column goes
-under a fifth of the page, and no worker under a quarter of an even share. The
+under a fifth of the page, and a resize leaves no worker under a quarter of an
+even share; a close or an unfold beside it can, and the keys grow it back. The
 workers left open fill the list between them when one folds or closes. Drag a
 worker by the grip in its top right corner, beside the fold and close buttons,
 to another place in the list (a blue line says where it will land), or press

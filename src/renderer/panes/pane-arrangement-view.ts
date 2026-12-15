@@ -134,10 +134,10 @@ export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, 
   const edge = document.createElement('div');
   edge.className = 'pane-resize';
   pane.element.append(edge);
-  // Only the pair's two weights are written, against the layout as it is now: a worker main closes
-  // mid-drag keeps the weight keepOpen took from it.
-  let drag: { startY: number; heightPerWeight: number; scale: number; grown: number; partner: number; below: number } | undefined;
-  const pairOpen = () => [pane.index, drag?.below].every((index) => page.panes.some((each) => each.index === index));
+  // The drag holds only while the open workers are the ones it took hold among: a close rescales every
+  // weight (keepOpen), so the pair's old ones would no longer fit, and the drag freezes until let go.
+  let drag: { startY: number; heightPerWeight: number; scale: number; grown: number; partner: number; below: number; order: number[] } | undefined;
+  const sameOpen = () => drag !== undefined && page.panes.length === drag.order.length && page.panes.every((each) => drag?.order.includes(each.index));
   onDrag(edge, (event) => {
     const order = page.panes.map((one) => one.index);
     const below = page.panes.find((each) => each.index === openBelow(order, foldedOn(page), pane.index));
@@ -147,15 +147,15 @@ export function addWorkerHandles(page: Page, pane: Pane, controls: HTMLElement, 
     const partner = weightOf(page.layout, below.index);
     const scale = drawnScale(page.layout, order, foldedOn(page));
     const height = pane.element.getBoundingClientRect().height + below.element.getBoundingClientRect().height;
-    drag = { startY: event.clientY, heightPerWeight: height / ((grown + partner) * scale), scale, grown, partner, below: below.index };
+    drag = { startY: event.clientY, heightPerWeight: height / ((grown + partner) * scale), scale, grown, partner, below: below.index, order };
     return true;
   }, (event) => {
-    if (!drag || !pairOpen()) return;
+    if (!drag || !sameOpen()) return;
     const [grown, partner] = resizeDrawn(drag.grown, drag.partner, (event.clientY - drag.startY) / drag.heightPerWeight, drag.scale);
     page.layout.weights = withWeights(page.layout.weights, [[pane.index, grown], [drag.below, partner]]);
     drawArrangement(page);
   }, (commit) => {
-    if (!commit && drag && pairOpen()) page.layout.weights = withWeights(page.layout.weights, [[pane.index, drag.grown], [drag.below, drag.partner]]);
+    if (!commit && drag && sameOpen()) page.layout.weights = withWeights(page.layout.weights, [[pane.index, drag.grown], [drag.below, drag.partner]]);
     drag = undefined;
     drawArrangement(page);
     fitPanes(page.panes);

@@ -19,7 +19,9 @@ const MIN_SPLIT = 0.2;
 const MAX_SPLIT = 0.8;
 const SPLIT_STEP = 0.05;
 export const EVEN_WEIGHT = 1;
-// A quarter of an even share, the size of a few rows: the same reason as MIN_SPLIT.
+// A quarter of an even share, the size of a few rows: the same reason as MIN_SPLIT. The resize keys and
+// the drag hold it in drawn units; a close or an unfold can leave a stored weight under it, which
+// parseLayout keeps.
 const MIN_WEIGHT = 0.25;
 // The open workers' weights add up to how many there are (keepOpen) and the keys and the drag keep that
 // sum, so a weight past this needs a list of over thirty workers: it is a hand edit or a broken file.
@@ -165,7 +167,7 @@ export function parseLayout(stored: unknown): PaneLayout {
     split: typeof split === 'number' && Number.isFinite(split) ? clampSplit(split) : EVEN_SPLIT,
     order: (Array.isArray(order) ? order : []).filter(isIndex),
     weights: (Array.isArray(weights) ? weights : []).map((weight) => (
-      typeof weight === 'number' && Number.isFinite(weight) && weight >= MIN_WEIGHT && weight <= MAX_WEIGHT ? weight : null
+      typeof weight === 'number' && Number.isFinite(weight) && weight > 0 && weight <= MAX_WEIGHT ? weight : null
     )),
   };
 }
