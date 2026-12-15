@@ -1,0 +1,11 @@
+{
+  "id": "b151ba14-5d98-4df6-99bf-ac1548ecaaa7",
+  "title": "Project tabs in the title bar are reordered by dragging them",
+  "notes": "Benyamin asked: the project tabs in the title bar (manager, dashboard, insta-experiences, charge-keeper) can be dragged with the mouse into a new order.\n\n- Drag a project tab left or right to move it; a drop line shows where it lands. Decide whether manager stays first.\n- The order is saved and survives a restart (wherever the project list order already lives).\n- Keyboard first (conventions-rule-1): if no key moves a project tab yet, add one (a row in src/shared/keys/actions.ts, help.ts).\n- A click without a drag still switches project as today.\n- The drop-position math goes in a small decision module with a test (workflow-rule-2); dragging is checked by hand.\n- Cards 060a588b (#637, pane drag) and 17ecf56c (#638, pane names/frames) are open; this is the title bar, so keep out of the terminals page.\n- Docs in the same PR. Push to the fork remote and open the PR with gh pr create -R naeemba/dashboard.",
+  "priority": "medium",
+  "parent": null,
+  "createdAt": "2026-12-15T12:32:38.599Z",
+  "updatedAt": "2026-12-15T12:32:38.599Z",
+  "column": "Backlog",
+  "order": 6
+}
