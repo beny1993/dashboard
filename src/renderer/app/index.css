@@ -751,7 +751,6 @@ body *:not(.xterm, .xterm *) {
 .workers[hidden],
 .ink-view[hidden],
 .pane-controls[hidden],
-.pane-name[hidden],
 .ink-strip[hidden],
 .ink-canvas[hidden],
 .manager-version[hidden],
