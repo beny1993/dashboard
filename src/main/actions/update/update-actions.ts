@@ -2,8 +2,9 @@ import { app, autoUpdater } from 'electron';
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import type { LogDraft } from '../../../shared/app/log-entry';
-import type { Release, UpdateState } from '../../../shared/app/update';
+import type { Release, UpdateState, UpdateView } from '../../../shared/app/update';
 import type { Channels } from '../../app/channels';
+import type { HostReplace } from '../../panes/pane-host-client';
 import { clearQuarantine, download, swapInto, unpack, verifyStaged } from '../../update/install';
 import { assetFor, CHECK_EVERY_MS, installFolder, LATEST_RELEASE_URL, releaseFolderUrl, stagingFolder, updateRefusal } from '../../update/release';
 import { bind, isRefused, registerActions } from '../action';
@@ -11,6 +12,7 @@ import { scheduledCheck, updateCheck } from './check';
 import { updateDownload } from './download';
 import { updateInstall } from './install';
 import { updateRestart } from './restart';
+import { updateTerminals } from './terminals';
 
 // Main's wiring for the update actions: the state they move, this platform's stage, swap and restart,
 // and the check on launch and every six hours. Out of main.ts, which is over its 600-line ceiling.
@@ -20,11 +22,13 @@ import { updateRestart } from './restart';
 type UpdateMain = {
   table: Channels;
   // The local window only: a joined screen has its own app, and its own update (remote-protocol.ts).
-  send(channel: string, state: UpdateState): void;
+  send(channel: string, view: UpdateView): void;
   running: string;
   // The settings row: whether the schedule asks GitHub at all. The dialog's check asks anyway.
   enabled(): boolean;
   log(draft: LogDraft): void;
+  // The pane host of an older build, kept for its shells (panes-decision-3).
+  terminals: { older(): boolean; replace(): Promise<HostReplace> };
 };
 
 // A stalled GitHub costs the check, not a dialog that says "Checking" until it is closed.
@@ -38,8 +42,9 @@ type Installer = {
   relaunch(): void;
 };
 
-// For the window: what a confirmed quit runs, and what a cancelled one forgets.
-type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void };
+// For the window: what a confirmed quit runs, and what a cancelled one forgets. `pushView` tells the
+// window the view again, for the pane host to call when its terminals' version may have changed.
+type UpdateQuit = { beforeQuit(): Promise<void>; quitCancelled(): void; pushView(): void };
 
 async function latest(): Promise<unknown> {
   const response = await fetch(LATEST_RELEASE_URL, {
@@ -105,9 +110,11 @@ function zipInstaller(installed: string): Installer {
 
 export function updateActions(main: UpdateMain): UpdateQuit {
   let state: UpdateState = { kind: 'none' };
+  const view = (): UpdateView => ({ ...state, olderTerminals: main.terminals.older() });
+  const pushView = (): void => main.send('update:change', view());
   const ports = {
     state: () => state,
-    set(next: UpdateState) { state = next; main.send('update:change', state); },
+    set(next: UpdateState) { state = next; pushView(); },
   };
   const installed = installFolder(process.platform, process.execPath, app.isPackaged, existsSync);
   const installer = process.platform === 'win32' ? squirrel : isRefused(installed) ? null : zipInstaller(installed);
@@ -126,8 +133,9 @@ export function updateActions(main: UpdateMain): UpdateQuit {
       app.quit();
     },
   });
-  registerActions(main.table, [check, downloadAction, restart]);
-  main.table.handle('update:read', () => state);
+  const terminals = bind(updateTerminals, main.terminals);
+  registerActions(main.table, [check, downloadAction, restart, terminals]);
+  main.table.handle('update:read', view);
   const scheduled = scheduledCheck(main.enabled, () => check.call({}), (message) => main.log({ level: 'warn', kind: 'app', message }));
   scheduled();
   setInterval(scheduled, CHECK_EVERY_MS);
@@ -141,5 +149,6 @@ export function updateActions(main: UpdateMain): UpdateQuit {
   return {
     beforeQuit: async () => { await install.call({ quit: true }); },
     quitCancelled: () => { void install.call({ quit: false }); },
+    pushView,
   };
 }

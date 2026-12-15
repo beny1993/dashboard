@@ -3,7 +3,8 @@ import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { hostProof, line, lineReader, paneOfKey, type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
 import { spawnShell, type PaneShell, type ShellExit } from './pane-shell';
-import { attempt, reachHost } from './host-socket';
+import { attempt, reachHost, stopsAnswering } from './host-socket';
+import { hostBuildVerdict, type HostBuildVerdict } from './host-build';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
 
 // The app's half of the pane host: the shells main asks for, run in the host when there is one and in
@@ -25,7 +26,19 @@ export type PaneHost = {
   holds(): boolean;
   // The key of every shell the host runs for this app: taken back, spawned, or kept for a later adopt.
   liveKeys(): string[];
+  // Whether the host runs another build than this app's (host-build.ts): kept for the shells it held.
+  // False while a replace is under way and once no host is connected.
+  runsOlderBuild(): boolean;
+  // Quits that host, ending every shell in it, and starts this build's. A replace already under way is
+  // joined. Spawns made meanwhile wait for the host after it.
+  replace(): Promise<HostReplace>;
+  // Told each time runsOlderBuild may have changed: the launch's answer, a replace, the host closing.
+  watchBuild(listener: () => void): void;
 };
+
+// How a replace went. `held-up`: a shell outlived its kill, so the old host still runs and this app is
+// connected to it again; `survivors` are the keys it still runs. `no-host`: no host answered after it.
+export type HostReplace = { outcome: 'replaced' } | { outcome: 'no-host' } | { outcome: 'held-up'; survivors: Survivor[] };
 
 type HostShell = PaneShell & { hear(message: FromHost): void; lose(why: string): void };
 
@@ -33,6 +46,8 @@ type HostShell = PaneShell & { hear(message: FromHost): void; lose(why: string):
 const LOST_EXIT = 1;
 // Why every shell it held ended, as a terminal agent's main is told it (dead-agent.ts).
 const HOST_STOPPED = 'its connection closed, so every pane it ran has ended';
+const HOST_REPLACED = 'it ran another version and was replaced, so every pane it ran has ended';
+const NO_HOST = 'no pane host came up again, so the pane never started';
 // How long the first answer may take. A real host answers on connect, even with megabytes of screens.
 const ANSWER_WAIT_MS = 10_000;
 
@@ -46,8 +61,11 @@ export function paneHost(options: {
   impostor?(): void;
   // In place of ANSWER_WAIT_MS, for a test.
   answerWaitMs?: number;
-  // How long a launched host is waited for (reachHost); a test passes 0.
+  // How long a launched host is waited for (reachHost), and a quit one to go (stopsAnswering); a test
+  // passes 0.
   connectTries?: number;
+  // This app's build stamp, weighed against the host's (host-build.ts). Without it any host is adopted.
+  build?: string;
   // Where hosts of older protocol versions listen, whose shells are ended (olderHostSockets).
   older?: readonly string[];
   // The scope of a shell an older host kept, stopped once the shell is killed, so what it detached
@@ -58,16 +76,137 @@ export function paneHost(options: {
 }): PaneHost {
   let connection: net.Socket | null = null;
   let kept: Survivor[] = [];
+  // The connected host's build stamp, when it said one.
+  let hostBuild: string | undefined;
   const shells = new Map<string, HostShell>();
-  const send = (message: ToHost): void => { connection?.write(line(message)); };
+  // While a replace runs, what main sends waits here for the host after it, spawns included, so no
+  // shell starts in this process for the gap and dies with it.
+  let holding = false;
+  let held: ToHost[] = [];
+  let replacing: Promise<HostReplace> | null = null;
+  // Each spawn the host has not answered yet, with what was sent for its key since: a host that goes
+  // for a failed spawn drops them all, and the next is sent them again. And whether a spawn has failed
+  // in the connected host, before this app connected included (pane-host-server.ts's hostLeaves).
+  const unanswered = new Map<string, ToHost[]>();
+  let spawnFailed = false;
+  let changed = (): void => undefined;
+  const send = (message: ToHost): void => {
+    if (message.type !== 'hello') unanswered.get(message.key)?.push(message);
+    if (holding) held.push(message);
+    else connection?.write(line(message));
+  };
+  const liveKeys = (): string[] => [...shells.keys(), ...kept.map(({ key }) => key)];
 
-  async function connect(): Promise<void> {
+  // Settles `ready` only once a host of another build holding no shells has been replaced, so no
+  // project adopts from it or spawns in it.
+  async function start(): Promise<void> {
     // Not waited on: an older host has nothing the new one needs.
     for (const older of options.older ?? []) {
       void endOlderHost(older, options.answerWaitMs ?? ANSWER_WAIT_MS).then((ended) => {
         for (const { unit } of ended) if (unit !== undefined) options.stopScope?.(unit);
       });
     }
+    await connect();
+    await replaceIfEmpty();
+    changed();
+  }
+
+  // The connected host weighed against this build (host-build.ts); null with no host or no build.
+  const verdict = (): HostBuildVerdict | null => (connection === null || options.build === undefined ? null : hostBuildVerdict(options.build, hostBuild, liveKeys().length));
+  // Connected to a host that said another build than this app's, or none.
+  const runsOlder = (): boolean => verdict() !== null && verdict() !== 'adopt';
+
+  // A host of another build is replaced whenever it holds no shell: at launch, and once the last shell
+  // it held has ended or a spawn in it failed (panes-decision-3). The app decides it, since a host
+  // exits under a connected app only once it holds nothing after a spawn in it failed, and an older
+  // one runs its own idle rule.
+  // One held up is tried again on the next exit that leaves it empty: the shell that held it up is kept
+  // until it ends.
+  async function replaceIfEmpty(): Promise<void> {
+    if (holding || replacing !== null || verdict() !== 'replace') return;
+    await replaceHost();
+  }
+
+  // Every shell this app runs in the host ended for `why`, and the connection forgotten.
+  function dropConnection(why: string): void {
+    connection = null;
+    kept = [];
+    for (const shell of shells.values()) shell.lose(why);
+    shells.clear();
+    unanswered.clear();
+  }
+
+  // Set before the swap's first step, so a listener told it has started joins it rather than starting
+  // a second.
+  function replaceHost(): Promise<HostReplace> {
+    if (replacing !== null) return replacing;
+    let settle: (result: HostReplace) => void = () => undefined;
+    replacing = new Promise((resolve) => { settle = resolve; });
+    void swapHost().then((result) => {
+      replacing = null;
+      settle(result);
+    });
+    return replacing;
+  }
+
+  // The connected host quit in the messages every version knows, since it is another build's: each
+  // shell it runs killed and the connection closed, after which it exits as it does once no app is
+  // left and its last shell has ended (pane-host-server.ts). Then this build's host is started and
+  // connected. A shell that outlives its kill holds the old one up, and it is connected to again.
+  async function swapHost(): Promise<HostReplace> {
+    const open = connection;
+    if (open === null || options.socket === null) return { outcome: 'no-host' };
+    holding = true;
+    try {
+      for (const key of liveKeys()) open.write(line({ type: 'kill', key }));
+      for (const { unit } of kept) if (unit !== undefined) options.stopScope?.(unit);
+      dropConnection(HOST_REPLACED);
+      open.end();
+      changed();
+      await stopsAnswering(options.socket, options.connectTries);
+    } finally {
+      holding = false;
+    }
+    await reconnect();
+    if (connection === null) return { outcome: 'no-host' };
+    if (runsOlder()) return { outcome: 'held-up', survivors: [...kept] };
+    return { outcome: 'replaced' };
+  }
+
+  // Reaches the host again, which launches this build's when none answers, with what main sends
+  // meanwhile held and then sent there, after `resent`.
+  async function reconnect(resent: ToHost[] = []): Promise<void> {
+    holding = true;
+    try {
+      await connect();
+    } finally {
+      holding = false;
+    }
+    const waiting = [...resent, ...held];
+    held = [];
+    // Straight to the host: each was counted in `unanswered` as it was first sent.
+    if (connection === null) dropConnection(NO_HOST);
+    else for (const message of waiting) connection.write(line(message));
+    changed();
+  }
+
+  // The host went because a spawn in it failed and it held nothing (pane-host-server.ts's hostLeaves):
+  // a spawn failed in it, and it ran no kept shell nor one it had answered. Any other
+  // close is a crash, and stays lost: reached again, a host that crashes on connecting would be
+  // launched forever.
+  const leftEmpty = (): boolean => spawnFailed && kept.length === 0 && [...shells.values()].every(({ pid }) => pid === 0);
+
+  // The host is reached again, which starts this build's, and the spawns it never answered are sent
+  // there, each with what followed it, and stay unanswered until the next host answers them. The one
+  // that failed is not among them, since its exit came first, so a shell that cannot start anywhere
+  // ends each host once.
+  function leftHost(): void {
+    const resent = [...unanswered.values()].flat();
+    connection = null;
+    void reconnect(resent);
+  }
+
+  async function connect(): Promise<void> {
     const socketPath = options.socket;
     if (socketPath === null) {
       options.lost('The pane host\'s pipe token could not be read or made; shells die with the app this run');
@@ -119,22 +258,36 @@ export function paneHost(options: {
           settled = true;
           clearTimeout(silence);
           kept = message.panes;
+          hostBuild = message.build;
+          spawnFailed = message.spawnFailed === true;
           connection = open;
           return resolve();
         }
-        shells.get(message.key)?.hear(message);
-        if (message.type === 'exit') shells.delete(message.key);
+        // A host quit for another (swapHost) can still be saying what its shells did, under a key a pane
+        // has spawned again since.
+        if (connection !== open) return;
+        const shell = shells.get(message.key);
+        shell?.hear(message);
+        if (message.type === 'exit' && message.unstarted !== undefined) spawnFailed = true;
+        if (message.type === 'spawned' || message.type === 'exit') unanswered.delete(message.key);
+        if (message.type !== 'exit') return;
+        if (shells.get(message.key) === shell) shells.delete(message.key);
+        // A kept shell no project took back ends too, or the host would read as holding it forever.
+        kept = kept.filter(({ key }) => key !== message.key);
+        void replaceIfEmpty();
       }));
       open.on('close', () => {
         if (!settled && token !== undefined) return impostor();
         if (settled && connection !== open) return;
+        if (settled && leftEmpty()) {
+          leftHost();
+          return;
+        }
         settled = true;
         clearTimeout(silence);
         options.lost('The pane host stopped; every pane it ran has ended');
-        connection = null;
-        kept = [];
-        for (const shell of shells.values()) shell.lose(HOST_STOPPED);
-        shells.clear();
+        dropConnection(HOST_STOPPED);
+        changed();
         resolve();
       });
     });
@@ -146,9 +299,10 @@ export function paneHost(options: {
   }
 
   return {
-    ready: connect(),
+    ready: start(),
     spawn(request) {
-      if (connection === null) return spawnShell(request);
+      if (connection === null && !holding) return spawnShell(request);
+      unanswered.set(request.key, []);
       send({ type: 'spawn', ...request });
       // The shell itself is in the foreground until the host's first reading says otherwise. An empty
       // name would read as a program to the busy check, and a pane at its prompt would refuse a ship.
@@ -166,8 +320,11 @@ export function paneHost(options: {
     },
     keep(survivors) { kept.push(...survivors); },
     killKept: (key) => send({ type: 'kill', key }),
-    holds: () => connection !== null,
-    liveKeys: () => [...shells.keys(), ...kept.map(({ key }) => key)],
+    holds: () => connection !== null || holding,
+    liveKeys,
+    runsOlderBuild: runsOlder,
+    replace: replaceHost,
+    watchBuild(listener) { changed = listener; },
   };
 }
 

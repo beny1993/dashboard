@@ -42,7 +42,7 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
     },
     mainsWorkers: new Map([[terminalId(0, 2), '/work/crm']]),
     openProject: async () => 0,
-    pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), model: action([]), modelOf: () => null },
+    pane: { open: action([]), dispatch: action(dispatched), close: action([]), send: action([]), model: action([]), modelOf: () => null, nameOf: () => undefined },
     worktrees: { entries: () => [entry], takePane: (...args) => { taken.push(args); return []; } },
     reviews: { forget: (cardId) => { forgotten.push(cardId); } },
     giveCardPane: (...args) => { given.push(args); return args[0]; },
@@ -65,13 +65,13 @@ function fakeMain(board: PoolPorts['board'] = () => null) {
 const start = { directory: '/work/crm', prompt: 'go', as: null, choice: NO_CHOICE, dispatcherPath: '/work/crm' };
 
 describe('sessionRequestPorts', () => {
-  it("gives a card's worker the card's record, its review over, and dispatches it in the project", async () => {
+  it("gives a card's worker the card's record, its review over, and dispatches it in the project, named for the card", async () => {
     const { main, dispatched, given, forgotten, taken } = fakeMain();
     await sessionRequestPorts(main).startWorker(terminalId(0, 4), { ...start, cardId: 'a' });
     expect(forgotten).toEqual(['a']);
     expect(given).toEqual([[{ ...entry, reviewing: false }, 4]]);
     expect(taken).toEqual([]);
-    expect(dispatched).toEqual([{ id: terminalId(0, 4), projectPath: '/work/crm', directory: '/work/crm', prompt: 'go', resume: null, cardId: 'a', dispatcherPath: '/work/crm', as: null, choice: NO_CHOICE }]);
+    expect(dispatched).toEqual([{ id: terminalId(0, 4), projectPath: '/work/crm', directory: '/work/crm', prompt: 'go', resume: null, cardId: 'a', dispatcherPath: '/work/crm', as: null, choice: NO_CHOICE, name: 'Fix login' }]);
   });
 
   it('takes the pane off any card for a worker with none, falling back to its folder on a closed page', async () => {

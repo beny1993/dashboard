@@ -25,10 +25,10 @@ export const MODE_NAMES: Record<Mode, string> = {
 export const BLURB_WORD_LIMIT = 60;
 
 export const BLURBS: Record<Mode | ActionGroup, string> = {
-  terminals: 'Main, the project\'s Claude Code session, on the left, dispatching tasks into worker '
-    + 'panes down the right: Claude screens or terminals; New Claude opens one of your own. Yellow '
-    + 'edge: a worker waits on you; green: its turn is over. Panes outlive their page and a restart. '
-    + 'Ctrl+C is the shell\'s interrupt; off a mac copy and paste have keys.',
+  terminals: 'Main, the project\'s Claude Code session on the left, dispatching to worker panes named '
+    + 'for their task down the right: screens or terminals; New Claude opens yours. Drag lines to resize, '
+    + 'grips to move. Yellow frame: a worker waits on you; green: done. Panes outlive restarts. Ctrl+C '
+    + 'is the shell\'s interrupt; off a mac copy and paste have keys.',
   nvim: 'One nvim filling the window, started the first time you press the nvim key here, not at '
     + 'launch, and kept through a restart. Quit it and Enter starts it again. The scrollback key on the terminals screen sends a '
     + 'pane here as a file in a tab of its own: a copy, so editing it changes nothing in the pane.',
@@ -77,10 +77,10 @@ export const BLURBS: Record<Mode | ActionGroup, string> = {
     + 'grouped, only new ones until the triage filter walks on. The open key shows an entry whole or its '
     + 'card; the link key ties it to a card, the tick key marks it handled; the filter keys walk triage, '
     + 'level, kind, project.',
-  app: 'Hold Ctrl, Cmd or Alt alone and a panel names every key that modifier can still start here. '
-    + 'Settings live in ~/.config/dashboard/settings.json, applied live. The worktree list asks before losing unsynced board edits. What\'s new '
-    + 'lists what an update brought. The updates key checks for a release. Zoom outlives a restart. Bar messages fade; '
-    + 'Escape or a click clears one.',
+  app: 'Hold Ctrl, Cmd or Alt alone to list its keys. '
+    + 'Settings live in ~/.config/dashboard/settings.json, applied live. The worktree list asks before losing unsynced board edits. '
+    + 'What\'s new lists what an update brought. The updates key checks for a release, and offers to replace terminals on another '
+    + 'version. Zoom outlives a restart. Bar messages fade; Escape or a click clears one.',
 };
 
 // What a screen does with the keys no binding names, which is why these are written out rather than

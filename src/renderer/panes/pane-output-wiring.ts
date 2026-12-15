@@ -56,7 +56,7 @@ export function createPaneOutputWiring({ bridge, renderStatus }: PaneOutputPorts
     if (!pane) return;
     pane.exited = true;
     // The title dies with the program that set it, which is here. Left standing, the bar names a file
-    // nothing has open: quit nvim and the pane still reads `nvim · board.json` until you press Enter and
+    // nothing has open: quit nvim and the pane still reads `board.json · nvim` until you press Enter and
     // the next nvim prints its own. A typed name is untouched — that one is yours and survives a restart.
     setPaneTitle(pane, undefined);
     pane.terminal.write(`\r\n[exited ${exitCode}] press Enter to restart\r\n`);

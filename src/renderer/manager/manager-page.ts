@@ -19,6 +19,7 @@ import { makeView, showMode, type Page } from '../app/page';
 import { createSectionStrip } from './section-strip';
 import { removeWorktreeAsking } from '../ship/worktree-removal';
 import type { JumpToWorktree } from '../ship/worktree-view';
+import { evenLayout } from '../../shared/panes/pane-arrangement';
 
 // The one page with no folder behind it, so none of what page.ts's builder makes: no shells and no
 // editor. It has six views — the list of what every project's panes want, a board of its own above
@@ -200,7 +201,7 @@ export function createManagerPage(options: ManagerPageOptions): Page {
       manager: manager.element, board: cards.element, command: command.element, notes: notesView,
       log: log.element, queues: queues.element, feedback: feedback.element, browser: browserView,
     },
-    mode: 'manager', panes: [], focused: 0, slot: MANAGER_SLOT, editor: null, editorStarted: false,
+    mode: 'manager', panes: [], focused: 0, layout: evenLayout(), slot: MANAGER_SLOT, editor: null, editorStarted: false,
     board: cards, notes, ink, inkShowing: false, manager, command, strip, markets, log, queues, feedback, chat: null, browser, workers: null,
   };
   // Which view is on screen and which mode the page is in are one fact, and showMode is where they are

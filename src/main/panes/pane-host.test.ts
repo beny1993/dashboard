@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { hostCommand, hostLaunch, hostShell, launchPaneHost, paneHost } from './pane-host-client';
 import { hostProof, line, lineReader, paneHostAddress, paneKey, pipeName, pipeTokenFile, prepareHostSocket, renewPipeToken, type FromHost, type SpawnRequest, type ToHost } from './pane-host-protocol';
 import { acceptApps } from './host-socket';
-import { paneHostServer } from './pane-host-server';
+import { hostLeaves, paneHostServer } from './pane-host-server';
 import type { PaneShell, ShellExit } from './pane-shell';
 import { temporaryFolder } from '../testing/temporary-folder';
 import { until } from '../testing/until';
@@ -63,6 +63,16 @@ describe('lineReader', () => {
     const read = lineReader((message) => heard.push(message));
     read('not json\n{"a":1}\n');
     expect(heard).toEqual([{ a: 1 }]);
+  });
+});
+
+describe('hostLeaves', () => {
+  it('goes holding nothing once no app is connected, or under one once a spawn has failed', () => {
+    expect(hostLeaves(0, false, false)).toBe(true);
+    expect(hostLeaves(0, true, true)).toBe(true);
+    expect(hostLeaves(0, true, false)).toBe(false);
+    expect(hostLeaves(1, false, false)).toBe(false);
+    expect(hostLeaves(1, true, true)).toBe(false);
   });
 });
 
@@ -158,6 +168,34 @@ describe('paneHostServer', () => {
     shell.onExit((event) => heard.push(event));
     if (exit?.type === 'exit') shell.hear(exit);
     expect(heard).toEqual([{ exitCode: 127, unstarted: 'posix_spawnp failed.' }]);
+  });
+
+  it('stops once a spawn in it fails while it holds nothing, after that exit has left, and starts nothing after', () => {
+    let idle = 0;
+    const sent: FromHost[] = [];
+    let flushed = (): void => undefined;
+    const host = paneHostServer(() => { throw new Error('posix_spawnp failed.'); }, () => { idle += 1; });
+    host.connect((message, done) => { sent.push(message); if (done !== undefined) flushed = done; });
+    host.receive({ type: 'spawn', ...request('k') });
+    expect(idle).toBe(0);
+    flushed();
+    expect(idle).toBe(1);
+    host.receive({ type: 'spawn', ...request('j') });
+    expect(sent.map(({ type }) => type)).toEqual(['panes', 'exit']);
+  });
+
+  it('stays when a spawn in it fails beside a shell it still runs', () => {
+    let fail = false;
+    let idle = 0;
+    const host = paneHostServer(() => {
+      if (fail) throw new Error('posix_spawnp failed.');
+      return fakeShell(100).shell;
+    }, () => { idle += 1; });
+    host.connect((_message, done) => done?.());
+    host.receive({ type: 'spawn', ...request('k') });
+    fail = true;
+    host.receive({ type: 'spawn', ...request('j') });
+    expect(idle).toBe(0);
   });
 
   it('sends a pane\'s foreground only when it changes, and nothing with no app connected', () => {

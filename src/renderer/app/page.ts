@@ -15,7 +15,7 @@ import type { Mode, ProjectMode } from '../../shared/keys/modes';
 import { createInkView, type InkView } from '../notes/ink-view';
 import { createNotesView, type NotesView } from '../notes/notes-view';
 import type { Pane } from '../panes/pane';
-import { paneScreen, paneScrollbackLines } from '../panes/pane';
+import { fitPanes, focusPane, paneScreen, paneScrollbackLines } from '../panes/pane';
 import { dismissViewerFromFrame } from './overlay';
 import { erasedLine, printWidths } from '../panes/print-widths';
 import { linksTouching } from '../panes/wrapped-links';
@@ -30,6 +30,8 @@ import { icon, type IconName } from './icons';
 import { isRinging, looksBusy, markRings, marksWaiting, raisesNotification, redrawsForBell } from '../../shared/panes/waiting';
 import type { FileLink, LinkSpan } from '../../shared/panes/links';
 import { screenKey } from '../../shared/workers/screen-key';
+import { evenLayout, keepOpen, type PaneLayout } from '../../shared/panes/pane-arrangement';
+import { addSplit, addWorkerHandles, drawArrangement } from '../panes/pane-arrangement-view';
 
 // A page and the panes on it: what one is, how one is built, and how its panes are measured. Split out
 // of renderer.ts when that file reached its 600-line ceiling, along the seam the file itself named.
@@ -121,6 +123,8 @@ export type Page = {
   // in this list.
   panes: Pane[];
   focused: number;
+  // Where the line between main and the workers sits, their order and heights, which the session keeps.
+  layout: PaneLayout;
   // The scrolling list on the right that the workers are drawn in. Null on a page with no terminals.
   workers: HTMLElement | null;
   slot: number;
@@ -182,8 +186,9 @@ export function toggleFold(page: Page, index: number): void {
   if (!pane || !isWorker(index)) return;
   pane.folded = !pane.folded;
   pane.element.classList.toggle('folded', pane.folded);
-  pane.element.dataset.label = paneLabel(index, undefined, paneName(pane));
-  fitPanes(page);
+  // The workers left open share its room, and an edge with no open worker below it goes dead.
+  drawArrangement(page);
+  fitPanes(page.panes);
   // Main is focused without setting page.focused first: its focusin is what records the arrival and
   // redraws the status bar, and it skips both when the page already names main.
   if (pane.folded && page.focused === index) {
@@ -192,13 +197,42 @@ export function toggleFold(page: Page, index: number): void {
   }
 }
 
-// A program's title for the pane, set or cleared. A folded worker's bar shows the pane's name, so it is
-// rewritten here, the one place a title changes, rather than by each writer. Says whether the name moved.
+// The row a worker's or main's name is set into, the top line of its frame drawn either side of it
+// (index.css's .pane-name). The editor has none: it fills the window unframed.
+function nameRow(label: string): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'pane-name';
+  const name = document.createElement('span');
+  name.textContent = label;
+  row.append(name);
+  return row;
+}
+
+// The name in the pane's frame, written again by every change of what the pane is called: a title,
+// main's name for it, a name you typed.
+function relabel(pane: Pane): void {
+  const name = pane.element.querySelector(':scope > .pane-name > span');
+  if (name) name.textContent = paneLabel(pane.index, undefined, paneName(pane));
+}
+
+// A program's title for the pane, set or cleared, and the frame's name with it. Says whether the name moved.
 export function setPaneTitle(pane: Pane, title: string | undefined): boolean {
   const before = paneName(pane);
   pane.title = title;
-  pane.element.dataset.label = paneLabel(pane.index, undefined, paneName(pane));
+  relabel(pane);
   return paneName(pane) !== before;
+}
+
+// A name you typed on the pane, set or cleared, and the frame's name with it.
+export function setTypedName(pane: Pane, name: string | undefined): void {
+  pane.typedName = name;
+  relabel(pane);
+}
+
+// What main called the pane, as its list of open panes says it, set or cleared, and the frame's name with it.
+export function setTaskName(pane: Pane, name: string | undefined): void {
+  pane.taskName = name;
+  relabel(pane);
 }
 
 // A pane whose shell exited, made ready for the next one. xterm's reset leaves its markers standing, so
@@ -219,12 +253,6 @@ export function focusTerminals(page: Page): void {
   if (pane?.folded) toggleFold(page, pane.index);
   if (mainHasKeyboard(page)) page.chat?.focus();
   else focusPane(pane);
-}
-
-// A worker's keyboard: its Claude screen's box when it runs as one, its terminal otherwise.
-function focusPane(pane: Pane | undefined): void {
-  if (pane?.screen) pane.screen.focus();
-  else pane?.terminal.focus();
 }
 
 // The numbers of the terminals view's places in drawn order, main first, which is what pane-layout.ts
@@ -279,20 +307,12 @@ export function restylePanes(settings: Settings): void {
   }
 }
 
-// Measures the page's terminals again. xterm only tells a pty a new size when it is measured, so a
-// pane that changed shape keeps drawing at the old size until this runs.
-// A folded worker is left at its last size: measured in its 26px bar it would tell its shell, and
-// whatever full-screen program runs there, it has one row.
-function fitPanes(page: Page): void {
-  for (const pane of page.panes) if (!pane.folded) pane.fit.fit();
-}
-
 // Every pty of one page: its terminals and the editor. What a page needs the moment it reaches the
 // screen, because until it is measured no pane has told main how big it is, and main spawns the page's
 // shells at whatever it was last told. Separate from fitPanes because the zoom key wants only the
 // terminals — the editor is on a view of its own and never carries the zoom class.
 export function fitPage(page: Page): void {
-  fitPanes(page);
+  fitPanes(page.panes);
   page.editor?.fit.fit();
 }
 
@@ -309,7 +329,7 @@ export function toggleZoom(page: Page): void {
   // zoomed pane is read from focus rather than remembered.
   page.views.terminals?.classList.toggle('zoom');
   focusTerminals(page);
-  fitPanes(page);
+  fitPanes(page.panes);
 }
 
 // One view of a page, hidden unless it is the mode the page shows.
@@ -345,9 +365,11 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     const container = document.createElement('div');
     container.className = 'pane';
     parent.append(container);
-    // A worker's two buttons in its top right corner, the twins of the fold and close keys.
+    // A worker's buttons in its top right corner: the twins of the fold and close keys, and the grip
+    // the worker is dragged to another place by (pane-arrangement-view.ts).
+    let controls: HTMLElement | undefined;
     if (isWorker(index)) {
-      const controls = document.createElement('div');
+      controls = document.createElement('div');
       controls.className = 'pane-controls';
       const button = (glyph: IconName, title: string, act: () => void) => {
         const made = document.createElement('button');
@@ -361,8 +383,11 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
         });
         return made;
       };
+      const fold = button('collapse', 'Fold', () => toggleFold(page, index));
+      // Named, so a folded bar turns its chevron and nothing else.
+      fold.classList.add('pane-fold');
       controls.append(
-        button('collapse', 'Fold', () => toggleFold(page, index)),
+        fold,
         button('reset', 'Close', () => options.closePane(page, index)),
       );
       container.append(controls);
@@ -439,6 +464,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       index, element: container, terminal, fit, exited: false, bell: 'quiet', lastPrintedAt: 0, printWidths: widths,
       flow: writeFlow((paused) => (paused ? options.bridge.pauseOutput(id) : options.bridge.resumeOutput(id))),
     };
+    // Named for its number until something calls it more (relabel).
+    if (index !== EDITOR_INDEX) container.append(nameRow(paneLabel(index)));
     // Whether the keyboard is in this pane: its terminal, or the Claude screen drawn over it.
     const hasKeyboard = (): boolean => (pane.screen ? container.contains(document.activeElement) : terminal.textarea === document.activeElement);
     if (isWorker(index) && screenPanes.has(id)) addScreen(pane, id, page);
@@ -534,7 +561,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       // board, which lands on the pane the page already called focused. The pane's own view is what is
       // asked, so focusing the editor — built by this same function with the same page — does not refit
       // the grid behind it: the nvim view never carries the class.
-      if (container.closest('.view')?.classList.contains('zoom')) fitPanes(page);
+      if (container.closest('.view')?.classList.contains('zoom')) fitPanes(page.panes);
     };
     if (pane.screen) container.addEventListener('focusin', arrive);
     else terminal.textarea?.addEventListener('focus', arrive);
@@ -549,6 +576,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       if (markRings(state)) ring('is waiting on a permission');
       options.onChanged();
     });
+    if (controls) addWorkerHandles(page, pane, controls, options.onChanged);
     return pane;
   }
 
@@ -593,15 +621,14 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     options.onChanged();
   }
 
-  // One worker onto the page, in the list in number order. Main is the Claude screen, built with the page.
+  // One worker onto the page, in the list where the layout places it. Main is the Claude screen, built with the page.
   function addPane(page: Page, index: number): void {
     if (!page.workers) return;
     const id = terminalId(page.slot, index);
     const pane = buildPane(page.workers, id, page, index, () => arrived(page, index));
-    // buildPane appended it last; a worker numbered below one already open goes ahead of it.
-    page.panes.find((other) => other.index > index)?.element.before(pane.element);
     page.panes.push(pane);
-    page.panes.sort((first, second) => first.index - second.index);
+    // Its place in the list is the layout's: where it was, for a pane rebuilt, else the bottom.
+    drawArrangement(page);
     panesById.set(id, pane);
   }
 
@@ -619,10 +646,15 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       page.panes.splice(page.panes.indexOf(pane), 1);
       discardPane(terminalId(page.slot, pane.index), pane);
     }
+    // A worker main closed: its place and height go with it, so the next pane given its number starts
+    // at the bottom of the list at the even height.
+    page.layout = keepOpen(page.layout, open);
+    // A worker closed at the bottom leaves the one above it last, whose edge goes.
+    drawArrangement(page);
     for (const index of open) if (!page.panes.some((pane) => pane.index === index)) addPane(page, index);
     if (!page.panes.some((pane) => pane.index === page.focused)) page.focused = MAIN_INDEX;
     if (lostFocus) focusTerminals(page);
-    fitPanes(page);
+    fitPanes(page.panes);
   }
 
   function buildPage(project: Project, slot: number, open: readonly number[]): Page {
@@ -633,7 +665,7 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       board: makeView('board', 'terminals'), notes: makeView('notes', 'terminals'), browser: makeView('browser', 'terminals'),
     };
     const page: Page = {
-      project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, workers: null, slot, editor: null,
+      project, element, views, mode: 'terminals', panes: [], focused: MAIN_INDEX, layout: evenLayout(), workers: null, slot, editor: null,
       editorStarted: false, board: null, notes: null, ink: null, inkShowing: false, manager: null, command: null, strip: null, markets: null, log: null, queues: null, feedback: null, chat: null, browser: null,
     };
     // Deliberate insurance against one race: the picker only offers folders that exist, so the sole way here
@@ -705,9 +737,12 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
     page.chat = chat;
     const main = document.createElement('div');
     main.className = 'main-chat';
-    main.append(chat.element);
+    // Framed and named like the panes beside it (index.css's frame).
+    main.append(nameRow(paneLabel(MAIN_INDEX)), chat.element);
     main.addEventListener('focusin', () => arrived(page, MAIN_INDEX));
     view.prepend(main);
+    addSplit(page, view, options.onChanged);
+    drawArrangement(page);
     chatsBySlot.set(slot, chat);
     chat.open();
   }
@@ -720,6 +755,8 @@ export function createPageBuilder(options: PageOptions): PageBuilder {
       page.views.terminals.remove();
       page.panes = [];
       page.focused = MAIN_INDEX;
+      // Another machine's workers: this one's places and heights are not theirs.
+      page.layout = keepOpen(page.layout, []);
     }
     const view = makeView('terminals', page.mode);
     page.views.terminals = view;

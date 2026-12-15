@@ -25,6 +25,15 @@ settings row says. Its rows depend on where the update is:
   row, never on its own.
 - **What's new** shows the release's notes in the what's-new popup; Enter on a
   line opens the release page.
+- **Replace the terminals on another version** is there while the terminals
+  run on another version than the app: the pane host of another build kept
+  running for the shells it held. The first Enter asks, the second ends every
+  terminal and running job, the kept shells of projects not open yet included,
+  and starts this version's host; Enter in a pane starts its shell again. Until
+  then the status bar says `Terminals run on another version, and new ones may
+  fail · Ctrl+Shift+G to replace them`: a new terminal starts in the old host,
+  with its old code. Once its last shell ends the app replaces it by itself
+  (panes-decision-3).
 
 The arrows walk the rows, Enter picks one, Escape closes. A download that
 failed, or a staged build that is not the release, is said on the dialog and on
@@ -65,15 +74,17 @@ because Electron's `fs` treats an `.asar` as a folder.
 
 ## Files
 
-- `src/shared/app/update.ts`: the release and state types, the dialog's rows,
+- `src/shared/app/update.ts`: the release and state types, `UpdateView` (the
+  state and whether the terminals run another version), the dialog's rows,
   title and the status bar line
 - `src/main/update/release.ts`: GitHub's answer read, newer or not, which
   download, where the install is (updates-decision-1)
 - `src/main/update/install.ts`: download, size check, unpack, the swap
 - `src/main/actions/update/`: `update.check` and the schedule's settings gate,
   `update.download`, `update.restart`, `update.install` (what the quit
-  question's answer does to an armed update), and `update-actions.ts`, the
-  wiring
+  question's answer does to an armed update), `update.terminals`
+  (`terminals.ts`, the pane host of another build replaced), and
+  `update-actions.ts`, the wiring
 - `src/renderer/app/update-view.ts`: the status bar line and the dialog
 
 ## Scenarios

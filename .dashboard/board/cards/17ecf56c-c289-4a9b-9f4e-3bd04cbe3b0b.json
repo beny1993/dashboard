@@ -5,7 +5,7 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T11:37:37.868Z",
-  "updatedAt": "2026-12-15T11:58:38.419Z",
+  "updatedAt": "2026-12-15T19:15:18.060Z",
   "branch": "a-worker-pane-is-named-for-the-task-main-ga",
   "pullRequest": 638,
   "comments": [
@@ -16,8 +16,24 @@
     {
       "at": "2026-12-15T11:58:38.369Z",
       "body": "Pull request #638 opened: Name a worker pane for the task main gave it https://github.com/naeemba/dashboard/pull/638"
+    },
+    {
+      "at": "2026-12-15T12:43:13.963Z",
+      "body": "Review loop: 1 round, no-progress (4 findings posted, its fix round committed nothing). Fixed by hand in b0731836: pane start --name now reaches the pane (high); a card's pane kept through a restart is named from its card; the workers popup uses the task name; review nits. From Benyamin's build test: the task name leads every label, and each pane and main is a framed box with its name in the top line, the focused one in accent. CI passed on b0731836. Still open: low/nit refactors (one noun for the name, startName beside terminals.ts, starting() args, tests for entryTitle/attach-pane). No screenshots: screenshot.mjs needs weston, not on this Mac. Converged apart from those, ready to merge."
+    },
+    {
+      "at": "2026-12-15T16:25:38.799Z",
+      "body": "Review addressed: all 16 threads (12 naeemba, 4 beny1993) replied to and resolved; 15 fixed (b0731836, f23927d5), one partly declined: the clashing function is renamed but the name keeps its per-layer spellings (reason given on the thread). f23927d5 moves startName/cardPaneName/workerAbout into terminals.ts, gives starting() an object with name string|null, and adds tests for entryTitle, attach-pane, restore and dispatch names. Frames were already pushed in b0731836. CI passed on f23927d5. Ready to merge."
+    },
+    {
+      "at": "2026-12-15T19:14:29.672Z",
+      "body": "Pull request #638 merged: Name a worker pane for the task main gave it https://github.com/naeemba/dashboard/pull/638"
+    },
+    {
+      "at": "2026-12-15T19:15:18.018Z",
+      "body": "Pull request #638 merged: Name a worker pane for the task main gave it https://github.com/naeemba/dashboard/pull/638"
     }
   ],
-  "column": "Review",
-  "order": 3
+  "column": "Done",
+  "order": 542
 }

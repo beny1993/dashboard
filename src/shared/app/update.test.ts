@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { updateFooter, updateNotice, updateRows, updateTitle, type Release } from './update';
+import { enterAsks, TERMINALS_CONFIRM, updateFooter, updateNotice, updateRows, updateTitle, type Release } from './update';
 
 const RELEASE: Release = { version: '2.45.0', notes: [], url: '', assets: [] };
 
@@ -9,6 +9,25 @@ describe('the update notice and dialog', () => {
     expect(updateRows({ kind: 'available', release: RELEASE })).toEqual(['update', 'whats-new']);
     expect(updateRows({ kind: 'downloading', release: RELEASE })).toEqual(['whats-new']);
     expect(updateRows({ kind: 'staged', release: RELEASE })).toEqual(['restart', 'whats-new']);
+  });
+
+  it('offers to replace the terminals while they run on another version, after any release rows', () => {
+    expect(updateRows({ kind: 'none', olderTerminals: true })).toEqual(['terminals']);
+    expect(updateRows({ kind: 'staged', release: RELEASE, olderTerminals: true })).toEqual(['restart', 'whats-new', 'terminals']);
+    expect(updateNotice({ kind: 'none', olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Terminals run on another version, and new ones may fail · Ctrl+Shift+G to replace them');
+    expect(updateNotice({ kind: 'none', olderTerminals: false }, 'Ctrl+Shift+G')).toBe('');
+  });
+
+  it('asks on the first Enter on the terminals row, and does it on the second while the question is said', () => {
+    expect(enterAsks('terminals', '')).toBe(true);
+    expect(enterAsks('terminals', TERMINALS_CONFIRM)).toBe(false);
+    expect(enterAsks('terminals', 'Dashboard v2.45.0 is the newest release')).toBe(true);
+    expect(enterAsks('update', '')).toBe(false);
+  });
+
+  it('says a release ahead of the terminals, which the dialog still offers', () => {
+    expect(updateNotice({ kind: 'available', release: RELEASE, olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Dashboard v2.45.0 is out · Ctrl+Shift+G to update');
+    expect(updateNotice({ kind: 'staged', release: RELEASE, olderTerminals: true }, 'Ctrl+Shift+G')).toBe('Dashboard v2.45.0 is ready · Ctrl+Shift+G to restart into it');
   });
 
   it('says the release on the status bar only when there is something to do', () => {

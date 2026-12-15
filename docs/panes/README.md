@@ -33,9 +33,9 @@ panes is running something, as the close key is, and otherwise asks nothing.
 it is closed, and `pane list --all` lists the panes of every open project.
 
 A worker it starts runs in auto mode, ends by sending main a message, and says
-so on its pane either way: a yellow edge while it waits on a permission, which
+so on its pane either way: a yellow frame while it waits on a permission, which
 rings like a bell and raises a notification, and a green one when its turn is
-over. Going to the pane clears the edge, and so does the worker getting back to
+over. Going to the pane clears the colour, and so does the worker getting back to
 work. Main only runs a worker in, or closes, a pane it started, one it sent
 work, or one with nothing running in it. Main's own `pr land`, or its move of
 the card into Done or Cancelled, closes the worker's pane and says so on the
@@ -52,8 +52,8 @@ until you type its first prompt: your own Claude, not main's worker
 (workers-decision-7). Neither half takes the keyboard when clicked; the
 new pane takes it once it opens. The close key, or the cross in a worker's corner,
 closes it, asking first if something still runs in it; the fold key, or the
-arrow beside the cross, folds it to its name so the others share its room, and a
-click on the name or moving to it opens it again. The first focus key is main
+arrow beside the cross, folds it to its frame's top line so the others share its
+room, and a click on that line or moving to it opens it again. The first focus key is main
 and the next eight count down the list; past those, the down and up keys walk
 it, and it scrolls to keep the pane you are in in sight.
 
@@ -63,6 +63,25 @@ interrupt, and stops even a program printing flat out at once: a pane is read
 no faster than it draws, so nothing is left queued behind the key. Because it
 is the interrupt, off a mac copy and paste have keys of their own, listed in
 Ctrl+H; a mac copies and pastes with Cmd as anywhere.
+
+The panes are laid out by mouse or by key, and the layout comes back after a
+restart (panes-decision-4). Drag the line between main and the worker list to
+make main wider or narrower, or press the grow and shrink keys (Alt+= and Alt+-;
+Alt and `+` grows too) in main. Drag the line along a worker's foot, the one between it and the
+worker below, to trade height with that worker, or press the same keys in the worker: a worker grows
+against the next open one below, or the one above at the bottom of the list. A line with no open
+worker under it takes no hold. Neither column goes under a fifth of the page, and a resize leaves no
+worker under a quarter of an even share, drawn or once a folded worker opens; a close beside it can,
+and the keys grow it back (panes-decision-7). The workers left open fill the list between them when
+one folds or closes. Drag a worker by the grip in its top right corner, beside the fold and close
+buttons, to another place in the list (a blue line says where it will land), or press Alt+Shift+K
+and Alt+Shift+J to move it up or down a place. Escape, or the window losing focus, gives up a drag
+and leaves everything where it was. Main always keeps the left column. Taking hold of a worker's
+grip or edge puts the keyboard in it first, the way a click on a row selects it. The focus keys and
+the up and down keys follow the list as it is drawn, and a new worker opens at the bottom of it. A
+worker that did not come back after a restart takes its place and height with it. The manager page's
+layout lasts until the app quits: no session page holds it. A host change starts the workers' order
+and heights over and keeps the split.
 
 One of them at a time can be zoomed to fill the page and put back; while one is
 zoomed the pane holding the keyboard is the one you see, so moving between panes
@@ -76,14 +95,33 @@ wrong place. When the pane is running a Claude Code agent the status bar also
 says what that agent has cost in tokens so far, read out of Claude Code's own
 logs on this machine — nothing is asked of any server.
 
+Each worker, and main, is drawn as its own framed box, the line between two
+workers the upper one's frame foot, its name set into the top line at the left
+(`╭ fix the login · terminal 3 ───╮`), the line stopping either side of it (panes-decision-5). A
+terminal gives up that row and the frame's sides and bottom, 3px each. The editor fills its window
+unframed, as before. The frame and name of the pane with the keyboard are in the focus colour, the
+others dimmed; a worker that is waiting on you or done colours its frame yellow or green. A folded
+worker is its frame's top line alone, its fold and close buttons in the line.
+
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
 can be told to say what it is working on — and the name key names one yourself,
-which beats the title and lasts across a restart. Leave the box empty to go back
-to following the title. A title goes when the program that set it exits, so a
-pane waiting on Enter to restart is back to its number. A long name is cut to
-what the line has room for. The number stays in front of both, because the focus
-keys are numbered.
+which beats the title and lasts across a restart. A pane main starts work in is
+named for that work, over the title and under a name you typed: `pane start
+--name`, else a shipped card's title (`review: <title>` for its review), else the
+first words of the prompt's first line. `pane list` and `pane status` print the
+same name in their label column. Main forgets it when the pane closes or the
+next start there names nothing; after a restart a card's agent is named again
+from its card, whether the pane host kept it or its screen came back, any other
+worker is not. Leave the box empty to go back to main's name, else the title. A
+title goes when the program that set it exits, so a pane waiting on Enter to
+restart is back to main's name, or its number when it has none. A long name is
+cut to what the line has room for. The name leads the label, `review: fix the
+login · terminal 3`, so a narrow frame keeps it; the number stays beside it,
+because the focus keys are numbered (panes-decision-6). A workers popup row puts
+the project first, then the label: `api · fix the login · terminal 4`. A name
+loses its control and format characters (a bidi override would turn the number
+around) and keeps the joiners a word or an emoji needs.
 
 A pane that rings the terminal bell to ask for you puts a pulsing red dot on its
 project along the top, turns that name yellow, and raises a system notification
@@ -123,6 +161,15 @@ scope, so a dev server an agent detached there ends with the pane.
 
 Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 
+- Layout: `pane-arrangement.ts` (the split, the order and the heights, and
+  their parse out of `session.json`), `pane-arrangement-view.ts` (the drag
+  handles, the keys and the drawing, by CSS variables and flex `order`),
+  `src/shared/keys/pane-layout-actions.ts` (the layout keys' rows) and
+  `src/renderer/app/apply-layout.ts` (the layout put back at a restore).
+  `src/renderer/panes/edge-drag.ts` decides what a drag of a worker's edge writes and when it
+  stops holding. The drop line is `src/renderer/app/drop-marker.ts`, and
+  `src/renderer/app/drop-row.ts` says which row a pointer names, for both
+  lists.
 - Pane: `pane.ts`, `pane-actions.ts`, `pane-channels.ts`, `pane-layout.ts`,
   `pane-openers.ts`, `pane-reading.ts`, `pane-screen-copy.ts`, `pane-sends.ts`,
   `pane-output-wiring.ts` (output, start, exit and the working report), `terminals.ts` (with the
@@ -139,7 +186,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   A kept shell's pane id as this run numbers it is read by `../workers/own-pane.ts`.
 - Pane host: `pane-host-protocol.ts` (with the older versions' sockets,
   `olderHostSockets`), `host-socket.ts` (shared with the screen host,
-  workers-decision-6), `pane-host-server.ts`, `pane-host-entry.ts`,
+  workers-decision-6), `host-build.ts` (a host of another build,
+  panes-decision-3), `pane-host-server.ts`, `pane-host-entry.ts`,
   `pane-host-client.ts`, `pane-shell.ts`, `pane-shells.ts`, `adopted-pane.ts`,
   and `vite.pane-host.config.ts` at the root
 - Output no faster than it draws: `output-pauses.ts`, and `write-flow.ts` in
@@ -222,11 +270,18 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   without the exec bit, and with no `build/Release` node-pty spawns through
   them: every spawn failed with `posix_spawnp failed`. The same patch sets the
   bit, and `spawn-helper.test.ts` checks both prebuilt helpers on every OS but
-  Windows. pnpm's build cache is off: a cached node-pty build, stored under the
-  current patch, restored the helpers without the bit (workflow-decision-3).
+  Windows.
+- Given a mac checkout that has installed once, when `pnpm install` runs again
+  on top, then a pane's shell still starts. pnpm sets the helpers back to the
+  tarball's 0644 on that install, and the root `postinstall`
+  (`scripts/node-pty-exec-bit.mjs`) sets them to 0755 again, which
+  `spawn-helper.test.ts` checks by running it on a helper set to 0644. pnpm's build cache
+  stays off, so the reset reaches no other checkout (workflow-decision-3).
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
-  and the spawn's own error.
+  and the spawn's own error. Once the host holds no other shell, then or when
+  its last one ends, it stops, the app starts a new one and sends it the panes
+  started meanwhile, so the next try runs fresh code (panes-decision-3).
 - Given the editor open with a file in it, when the app quits and opens again,
   then the same nvim is back with the file, and the scrollback key and a path in
   a pane reach it.
@@ -245,6 +300,20 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given an update that bumps the pane host's protocol version, when the app
   opens, then the old host's shells are killed, unless an app of the old version
   still holds that host or the host has not answered within ten seconds.
+- Given a pane host of another build (or one too old to say its build) holding
+  no shells, when the app opens, then it is quit and this build's started
+  before any project opens (panes-decision-3).
+- Given a pane host of another build holding shells, when the app opens, then
+  its shells are kept and the status bar says `Terminals run on another
+  version, and new ones may fail · Ctrl+Shift+G to replace them`. Replace the
+  terminals on another version in the updates dialog, Enter twice, ends every
+  terminal and running job, the kept shells of projects not open yet included,
+  and starts this build's host; Enter in a pane starts its shell again on it.
+- Given a kept pane host of another build, when its last shell ends (or a
+  spawn in it fails and it holds none), then it is quit and this build's
+  started, and the bar's notice goes. A pane started meanwhile starts in the
+  new host. A replace held up by a shell that outlived its kill is tried again
+  once that shell ends.
 
 ## Open questions
 

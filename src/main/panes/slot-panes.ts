@@ -28,6 +28,9 @@ export type SlotPaneSources = {
   // What the pane's pause waits on while worker-roster.ts's pausedAtWork holds for it, else null; read
   // late: the session answers are made after these readers.
   pausedOn(id: string, now: number): string | null;
+  // What main called each pane it started work in, by pane id; read late: the pane actions are made
+  // after these readers.
+  names(): Record<string, string>;
 };
 
 export function slotPanes(sources: SlotPaneSources) {
@@ -130,6 +133,7 @@ export function slotPanes(sources: SlotPaneSources) {
     manager: openPanes(MANAGER_SLOT),
     screens: sources.workerScreens().ids(),
     editors: projects.flatMap((_project, slot) => (sources.shells.has(terminalId(slot, EDITOR_INDEX)) ? [slot] : [])),
+    names: sources.names(),
   });
 
   return { slotOfProject, openPanes, paneReadingsIn, paneUsesIn, freePaneIn, agentIn, agentRunsIn, agentWorksIn, pausedOn, directoryOf, agentAtWorkIn, openProjects };

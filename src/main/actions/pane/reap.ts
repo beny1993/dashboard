@@ -23,7 +23,8 @@ export type PaneReapPorts = Pick<PaneClosePorts, 'stopScope' | 'log'> & {
   pruneLeases(): void;
 };
 
-function counted(survivors: readonly Survivor[]): string {
+// The shells named by project and how many in each, as the bar says them.
+export function counted(survivors: readonly Survivor[]): string {
   const projects = new Map<string, number>();
   for (const { key } of survivors) {
     const { projectPath } = paneOfKey(key);

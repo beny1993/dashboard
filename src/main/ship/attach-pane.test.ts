@@ -25,7 +25,13 @@ describe('attachPane', () => {
   it('starts the agent in a free pane of the open project and answers the entry with it', async () => {
     const { attachPane, dispatched } = attach();
     expect(await attachPane(ENTRY, 0, 'work it')).toEqual({ ok: true, entry: { ...ENTRY, pane: 3 }, pane: '0:3' });
-    expect(dispatched).toEqual([expect.objectContaining({ id: terminalId(0, 3), projectPath: '/code/api', directory: ENTRY.worktreePath, prompt: 'work it', dispatcherPath: '/code/api' })]);
+    expect(dispatched).toEqual([expect.objectContaining({ id: terminalId(0, 3), projectPath: '/code/api', directory: ENTRY.worktreePath, prompt: 'work it', dispatcherPath: '/code/api', name: 'the card' })]);
+  });
+
+  it('names a review\'s pane as a review of the card', async () => {
+    const { attachPane, dispatched } = attach();
+    await attachPane({ ...ENTRY, reviewing: true }, 0, 'review it');
+    expect(dispatched).toMatchObject([{ name: 'review: the card' }]);
   });
 
   it('refuses a project closed mid-ship, starting nothing', async () => {

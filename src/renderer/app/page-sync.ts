@@ -1,6 +1,7 @@
 import type { OpenProjects, Project } from '../../shared/app/bridge';
 import { isProjectPage, openPanesOf } from '../../shared/manager/manager';
-import { discardPanes, setScreenPanes, type Page } from './page';
+import { discardPanes, setScreenPanes, setTaskName, type Page } from './page';
+import { terminalId } from '../../shared/panes/terminals';
 import { hostTracker, landingAfterMoves } from './page-reconcile';
 
 // What the renderer hands over: its live list of pages, the tab it is on, and the few things that put
@@ -85,6 +86,8 @@ export function createPageSync(ports: PageSyncPorts): PageSync {
       // A worker opening or closing changes no page, only what is on one. Every page is asked, the
       // manager's too, since the list does not say which changed; one that already matches is left as it is.
       for (const page of pages) ports.syncPanes(page, openPanesOf(open, page.slot));
+      // Every pane takes its name from the list, so a pane that has gone back to no task loses its name.
+      for (const page of pages) for (const pane of page.panes) setTaskName(pane, open.names?.[terminalId(page.slot, pane.index)]);
       // An nvim already running is one the pane host kept through a restart. Marked started, so arriving
       // on the editor shows it, rather than startEditor asking main for a second nvim that pane.restart
       // refuses because this one runs.

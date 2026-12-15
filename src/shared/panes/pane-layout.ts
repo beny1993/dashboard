@@ -3,8 +3,9 @@ import { MAIN_INDEX, isWorker, type Direction } from './terminals';
 
 // Where the keyboard goes among a project's terminals: the main session in a column of its own on the
 // left, the workers in a list down the right. Every answer is asked of `open`, the indices of the panes
-// the project has right now in the order they are drawn — ascending, so main is first — because a
-// worker's number says which pane it is and nothing about where it sits once others have closed.
+// the project has right now in the order they are drawn — main first, then the workers as the layout
+// places them, which after a move is not ascending — because a worker's number says which pane it is
+// and nothing about where it sits once others have closed or moved.
 
 // The pane a numbered focus key lands on: the first is main, the rest count down the worker list.
 // Undefined past the end, so a key for a worker that is not there does nothing.

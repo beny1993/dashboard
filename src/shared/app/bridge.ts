@@ -15,6 +15,7 @@ import type { PullRequestStatus } from '../board/pull-request-status';
 import type { MarketName, MarketsSnapshot } from '../markets/markets';
 import type { PaneUse } from '../panes/pane-reading';
 import type { PaneName } from '../panes/close-refusal';
+import type { PaneLayout } from '../panes/pane-arrangement';
 import type { LogDraft, LogEntry, LogRead } from './log-entry';
 import type { Mode } from '../keys/modes';
 import type { KeyInput } from '../keys/binding';
@@ -29,7 +30,7 @@ import type { ListedJob } from '../jobs/listed-job';
 import type { QueueStanding } from '../workers/worker-roster';
 import type { DocEntry, DocReply, DrawerReply, ResumeReply, SessionList } from '../drawer/drawer';
 import type { LastShown, ShownRecord } from './whats-new';
-import type { UpdateState } from './update';
+import type { UpdateView } from './update';
 import type { FrictionEntry } from '../friction/friction-entry';
 import type { CardLink, Triage } from '../friction/friction-triage';
 
@@ -59,7 +60,9 @@ export type WorktreeEntry = {
 // that have one: with the panes that do not left out, a name lands on the wrong pane the moment a
 // middle pane is unnamed. Only the names you typed are here — a title a program set is gone with the
 // program that set it, so a restored pane says nothing until something in it speaks up.
-export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[] };
+// `layout` is where the terminals view's split sits, the workers' order and their heights
+// (pane-arrangement.ts); session.ts reads a file from before it was kept as the even layout.
+export type SessionPage = { path: string; mode: Mode; focused: number; names: (string | null)[]; layout: PaneLayout };
 export type Session = { pages: SessionPage[]; activeIndex: number };
 
 // Running is a worker back at work after either: a prompt submitted or a tool run.
@@ -98,8 +101,9 @@ export type ExportWrite = { path: string } | { refused: string };
 // `manager` is the manager's workers, which have no slot in `projects`; openPanesOf reads both.
 // `screens` is the worker panes drawn as a Claude screen rather than a terminal (pane run, the default off Windows).
 // `editors` is the slots whose nvim is running, which after a restart is one the pane host kept: the
-// screen must not start it over.
-export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; editors?: number[] };
+// screen must not start it over. `names` is what main called each pane it started work in, by pane id
+// (terminals.ts's paneTaskLabel), which every screen's bar shows under a name you typed.
+export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; editors?: number[]; names?: Record<string, string> };
 
 // What the board hands main when a card is moved into Ship. The slot is the project's page, which is
 // what says whose workers are candidates for the agent.
@@ -168,11 +172,13 @@ export type DashboardBridge = {
   // The what's-new popup's record: what this build carries in, what the app last showed back.
   recordWhatsNew(current: ShownRecord): Promise<LastShown>;
   // The in-app update (docs/updates): the state main holds, pushed on every change, and its actions.
-  readUpdate(): Promise<UpdateState>;
-  onUpdateChange(listener: (state: UpdateState) => void): void;
+  readUpdate(): Promise<UpdateView>;
+  onUpdateChange(listener: (view: UpdateView) => void): void;
   checkUpdate(): Promise<{ output: string } | Refused>;
   downloadUpdate(): Promise<{ output: string } | Refused>;
   restartToUpdate(): Promise<{ output: string } | Refused>;
+  // The pane host of an older build replaced, ending every terminal (panes-decision-3).
+  replaceTerminals(): Promise<{ output: string } | Refused>;
   // The banner a ringing pane raises. An OS notification belongs to main, the way openExternal does:
   // main is the side macOS knows the app by. The pane's id travels with it so a click on the banner
   // can be answered with the pane it was raised for. A status-bar error has no pane: its banner only

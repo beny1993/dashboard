@@ -141,3 +141,130 @@ still records `[]`, and a kept shell's `['-l']` is read back as `[]`
 (`isPlainShell`), since `runsAnAgent` reads any argument as an agent. The
 `-ilc` panes (editor, agents) are a separate case: they run a command, not
 the user's own prompt.
+
+## panes-decision-3: A pane host of another build is replaced whenever it holds no shell
+
+A rebuild with a node-pty fix (#629) was installed and the app restarted, but
+the host from the build before kept running. Its protocol version was the
+same, so the new app adopted it, and the host ran the old code it had loaded:
+every new terminal in every project ended at once with exit code 127 until the
+host was stopped by hand (2026-12-15). It held no shells, and still stayed up:
+a host then exited only once no app was connected (pane-host-server.ts), and
+the new app was connected to it the whole time. The protocol version says only whether
+the two can talk, not which code the host runs.
+
+So the host says its build stamp (`<version>+<commit>`, the app's
+`__BUILD_VERSION__`) in its `panes` answer to `hello`, an optional field an
+older app ignores, and the protocol stays at version 1 (panes-decision-1). A
+host too old to say one counts as another build. Another, not older: a
+development build shares the installed app's host, so the notice and the row
+say "another version". `hostBuildVerdict` in `host-build.ts` decides:
+
+- Same build: adopted, as before. Two builds of one commit share a stamp, so
+  a rebuild that changed only node-pty is adopted too. Such a host, or one
+  whose spawns fail for a reason a fresh one would not hit, stops itself once
+  it holds no shell after a spawn in it has failed, its last shell ending
+  later included, under that app or the next (`hostLeaves` in
+  `pane-host-server.ts`), after that exit has reached the app. The `panes`
+  answer tells an arriving app of an earlier failure (`spawnFailed`). The app reaches the host
+  again, which starts this build's, rather than running its shells itself, and sends it the spawns
+  the old one had not answered, each with what was sent for it since (a kill, a resize). The failed
+  one is not among them, so a shell that cannot start anywhere costs one host each time. Only a
+  close after a 127, heard or told on connecting, with no shell left, is read so: any other close is
+  a crash and stays lost, or a host that crashes on connecting would be launched forever.
+- Another build holding no shells: replaced quietly, at launch before `ready`
+  settles, and again whenever the last shell it held ends or a spawn in it
+  fails while it holds none. Nothing is lost, and the person never has to stop
+  it. The app decides this, not the host: a host in the field runs its own old
+  idle rule, which never exits under a connected app. A replace the app
+  started by itself that a shell held up is tried again once that shell ends,
+  since the host then holds nothing; a spawn that fails there exits 127 and
+  leaves it empty too.
+- Another build holding shells: kept, so no shell or Claude conversation is
+  lost to an update, and the status bar says `Terminals run on another version,
+  and new ones may fail · Ctrl+Shift+G to replace them`. A new terminal starts
+  in the old host, with its old code, so it may fail as in the incident. The
+  updates dialog's row **Replace the terminals on another version** does it
+  (`update.terminals`) on a second Enter, since it ends every terminal and
+  running job. Each pane's shell ends and starts again on this version with
+  Enter, as any ended pane does. Starting them again by itself was turned
+  down: an agent pane would resume its conversation on its own, and the person
+  picked an action that says it ends every terminal.
+
+The host being replaced is another build's, so nothing new can be said to it:
+it drops a message it has never heard of. It is quit in what every version
+knows. The app kills each shell it runs, closes its connection, and the host
+exits as it does once no app is left and its last shell has ended. The app
+waits for the socket to stop answering (`stopsAnswering`), since a host of this
+build started while the old one still listens finds the socket taken and
+leaves, then launches and connects to its own. What main sends meanwhile, a
+pane's new spawn included, waits for the new host, so no shell starts in the
+app for the gap and dies with it. A shell that outlives its kill holds the old
+host up. The app then connects to it again, the row stays, the action names
+the projects whose shells still run, and the replace is tried again once those
+shells have ended. When no host comes up after it, the action
+says so, and shells die with the app that run.
+
+`update.terminals` answers a replace that failed as `{ refused }`, against
+errors-rule-2: thrown, the dialog would print Electron's
+`Error invoking remote method` wrapper in place of the sentence, and the dialog
+is where the person is looking.
+
+## panes-decision-4: A worker's place is kept beside its number and drawn as a flex order
+
+The workers' order is a list of pane numbers on the page's `layout`
+(`src/shared/panes/pane-arrangement.ts`), saved in `session.json` with the
+split and the heights. A pane is never renumbered for a move: its terminal id,
+its typed name and its resumed conversation are all keyed by its number.
+
+The order is drawn as each worker box's flex `order`, not by moving the box in
+the DOM: a box moved out and back loses the keyboard and reloads anything
+framed in it. A number the order holds that is not open now keeps its place,
+so a worker rebuilt as a Claude screen comes back where it was; one main
+closed is dropped, so the next pane given its number opens at the bottom.
+
+A worker's height is a weight scaling both its flex basis and its grow, so its
+size is proportional to it whether the list has room to spare or scrolls. A
+resize moves weight between two workers and keeps their sum, so the rest of the
+list does not move and a fourth worker still starts the scroll.
+
+## panes-decision-5: Each worker and main is a framed box with its name in the top line
+
+Every worker and main is its own box, its name set into the top line (`╭ name · terminal 3 ───╮`),
+so one worker reads apart from the next at a glance. It replaced the 2px gaps, the focus outline and
+the waiting and done marks drawn inside the box: the frame takes each of their colours. It costs
+every terminal a row, the name's, and 3px a side and at the bottom, so every pane resizes once on
+the update that brings it. The line is two runs either side of the name, never a line the name is
+painted over: in see-through mode nothing paints a background, and the line struck through every
+name. Each framed box is isolated, or its layers drew over every dialog and a zoomed pane. The
+editor is not framed: it fills the window, and the status bar under it already says nvim.
+
+## panes-decision-6: The name leads a pane's label, the number after it
+
+`paneLabel` puts the name first, `fix the login · terminal 3`, reversing the
+number-first order it had. The number first was there because the end of the
+status bar is what a narrow window drops; the name moved into every frame, and
+a frame's end is what a narrow pane drops, and it is the name that tells one
+worker from the next there. The number stays in the label, since the focus keys
+are numbered.
+
+## panes-decision-7: The open workers' weights add up to their count, and the quarter holds drawn and stored
+
+A close rescales the open workers' weights to add up to how many there are
+(`keepOpen`), and a fold draws them that way (`drawnWeights`): a flex grow
+under 1 in all hands out only part of the free room, and two workers left at a
+quarter each could give each other nothing. The keys and the edge drag keep a
+pair's sum, so the sum holds between closes.
+
+The quarter of an even share is held in drawn units, so beside a folded worker
+neither of a pair draws under it, and in stored units, so neither draws under
+it once the fold opens. Only a close can leave a stored weight under it, and
+`parseLayout` keeps that one: the keys grow it back, and a resize never moves a
+weight across the quarter the wrong way (`resizePair` floors at the lower of the
+quarter and where it is). An edge drag holds only while the layout it took hold
+of is the page's (`edge-drag.ts`): a close, an open or a restore replaces it.
+
+The line between two workers is the upper one's frame foot, with no gap between
+them, and the edge's hold is the room above it; a waiting or done worker colours
+the whole frame (panes-decision-5). A folded bar, or a
+worker with no open one below, keeps its line but takes no hold (`edgeStuck`).

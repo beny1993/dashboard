@@ -38,7 +38,9 @@ right](docs/screenshots/terminals.png)
   another model without losing its conversation; a restart puts it back on the model it started
   on. `pane start --worktree` gives a worker a throwaway worktree, removed with its pane, cut off
   the base or, with `--from <ref>`, at a branch to work on or a commit; every worktree the app makes
-  runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A worker starts
+  runs the project's `worktreeSetup` from projects.yaml, else its frozen install. A worker's pane is
+  named for its task, on its bar, the status bar and `pane list`: `pane start --name <words>`,
+  else a shipped card's title, else its prompt's first words. A worker starts
   without the language servers, claude.ai connectors, synced skills and plugins no worker used,
   about 15k tokens off each one's prompt (`workers.languageServers`, `workers.extras` give them
   back). Alt+W on the Claude screen lists main's workers and its queue, Enter goes to one, D
@@ -129,8 +131,10 @@ Download the build for your system from [Releases](https://github.com/naeemba/da
 - Windows: SmartScreen says "Windows protected your PC". Click More info, then Run anyway.
 
 After that the app keeps itself up to date: when a newer release is out the status bar says so, and
-Ctrl+Shift+G downloads it and restarts into it when you pick Restart. A Linux zip install updates in
-place wherever you unpacked it. [Updates](docs/updates/README.md) has the rest.
+Ctrl+Shift+G downloads it and restarts into it when you pick Restart. Terminals kept running across
+the restart stay on the older version until the last of them ends or you replace them from the
+same dialog. A Linux zip install updates in place wherever you unpacked it.
+[Updates](docs/updates/README.md) has the rest.
 
 To build and install from this checkout instead:
 
@@ -171,11 +175,12 @@ The installed app reads `$XDG_CONFIG_HOME/dashboard/.env` (falling back to
 `~/.config/dashboard/.env`) instead of the repo `.env`.
 
 The window opens on the projects the last run was left on — the same order, each on the view it was
-showing, with the same pane focused; the layout lives in `session.json` under the app's data
-directory, next to `recents.json`. A project whose folder has since gone away comes back once as a
-dead tab and is then forgotten, so it costs you the tab on one launch rather than every launch. With
-nothing saved the window opens empty. Ctrl+S lists the projects you opened before and offers a
-folder dialog for a new one.
+showing, with the same pane focused and the panes sized and ordered as you left them (drag the
+lines between panes to resize them, a worker's grip to move it); the layout lives in `session.json`
+under the app's data directory, next to `recents.json`. A project whose folder has since gone away
+comes back once as a dead tab and is then forgotten, so it costs you the tab on one launch rather
+than every launch. With nothing saved the window opens empty. Ctrl+S lists the projects you opened
+before and offers a folder dialog for a new one.
 
 Closing the window asks first, because it kills every shell in every project and there is no getting
 a long-running task back. Cancel is the default, so Enter and Escape both mean "I hit that by
