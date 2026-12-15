@@ -580,7 +580,7 @@ describe('paneHost over a socket', () => {
 
   // The launch itself: node started detached, the way launchPaneHost does on this platform, binding the
   // socket the app names. A stand-in entry, since the real one is built by vite: it answers the app
-  // with no kept shells once it says hello, starts a spawn as pid 1, and stops when told to kill one.
+  // with no kept shells once it says hello, and stops when told to kill one.
   it('launches a host that binds its socket and answers the app', async () => {
     const socketPath = hostSocket();
     const entry = path.join(folder, 'host.js');
@@ -589,7 +589,6 @@ describe('paneHost over a socket', () => {
       net.createServer((socket) => {
         socket.on('data', (data) => {
           if (String(data).includes('hello')) socket.write(${JSON.stringify(line({ type: 'panes', panes: [] }))});
-          if (String(data).includes('spawn')) socket.write(${JSON.stringify(line({ type: 'spawned', key: paneKey('/project', 1), pid: 1 }))});
           if (String(data).includes('kill')) process.exit(0);
         });
       }).listen(process.argv[2]);
@@ -604,13 +603,7 @@ describe('paneHost over a socket', () => {
       });
       void client.ready.then(() => {
         expect(lost).toEqual([]);
-        // Killed once started: a host that goes holding only spawns it never answered is reached again.
-        const shell = client.spawn(request(paneKey('/project', 1)));
-        const started = setInterval(() => {
-          if (shell.pid === 0) return;
-          clearInterval(started);
-          shell.kill();
-        }, 10);
+        client.spawn(request(paneKey('/project', 1))).kill();
       });
     });
     await stopped;

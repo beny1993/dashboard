@@ -149,8 +149,8 @@ the host from the build before kept running. Its protocol version was the
 same, so the new app adopted it, and the host ran the old code it had loaded:
 every new terminal in every project ended at once with exit code 127 until the
 host was stopped by hand (2026-12-15). It held no shells, and still stayed up:
-a host exits only once no app is connected (pane-host-server.ts), and the new
-app was connected to it the whole time. The protocol version says only whether
+a host then exited only once no app was connected (pane-host-server.ts), and
+the new app was connected to it the whole time. The protocol version says only whether
 the two can talk, not which code the host runs.
 
 So the host says its build stamp (`<version>+<commit>`, the app's
@@ -166,8 +166,11 @@ say "another version". `hostBuildVerdict` in `host-build.ts` decides:
   spawn in it fails while it holds no shell (`hostLeaves` in
   `pane-host-server.ts`), after its 127 has reached the app. The app reaches
   the host again, which starts this build's, rather than running its shells
-  itself. A spawn it had not answered yet ends, and is not sent again: one
-  that crashed the host would crash each host after it.
+  itself, and sends it the spawns the old one had not answered. The failed one
+  is not among them, so a shell that cannot start anywhere costs one host each
+  time. Only a close whose last word was a 127 is read so: any other close is
+  a crash and stays lost, or a host that crashes on connecting would be
+  launched forever.
 - Another build holding no shells: replaced quietly, at launch before `ready`
   settles, and again whenever the last shell it held ends or a spawn in it
   fails while it holds none. Nothing is lost, and the person never has to stop

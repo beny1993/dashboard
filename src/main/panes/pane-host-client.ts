@@ -47,7 +47,6 @@ const LOST_EXIT = 1;
 // Why every shell it held ended, as a terminal agent's main is told it (dead-agent.ts).
 const HOST_STOPPED = 'its connection closed, so every pane it ran has ended';
 const HOST_REPLACED = 'it ran another version and was replaced, so every pane it ran has ended';
-const HOST_LEFT = 'the pane host stopped before it started the pane';
 const NO_HOST = 'no pane host came up after the replace, so the pane never started';
 // How long the first answer may take. A real host answers on connect, even with megabytes of screens.
 const ANSWER_WAIT_MS = 10_000;
@@ -85,6 +84,9 @@ export function paneHost(options: {
   let holding = false;
   let held: ToHost[] = [];
   let replacing: Promise<HostReplace> | null = null;
+  // Spawns the host has not answered yet, and whether its last word was a spawn it could not start.
+  const unanswered = new Map<string, SpawnRequest>();
+  let lastFailed = false;
   let changed = (): void => undefined;
   const send = (message: ToHost): void => {
     if (holding) held.push(message);
@@ -127,6 +129,7 @@ export function paneHost(options: {
     kept = [];
     for (const shell of shells.values()) shell.lose(why);
     shells.clear();
+    unanswered.clear();
   }
 
   // Set before the swap's first step, so a listener told it has started joins it rather than starting
@@ -167,26 +170,36 @@ export function paneHost(options: {
   }
 
   // Reaches the host again, which launches this build's when none answers, with what main sends
-  // meanwhile held and then sent there.
-  async function reconnect(): Promise<void> {
+  // meanwhile held and then sent there, after `resent`.
+  async function reconnect(resent: ToHost[] = []): Promise<void> {
     holding = true;
     try {
       await connect();
     } finally {
       holding = false;
     }
-    const waiting = held;
+    const waiting = [...resent, ...held];
     held = [];
     if (connection === null) dropConnection(NO_HOST);
     else for (const message of waiting) send(message);
     changed();
   }
 
-  // The host went holding nothing this app runs, as it does once a spawn in it fails
-  // (pane-host-server.ts's hostLeaves): no kept shell, and every shell a spawn it never answered (pid
-  // 0). It is reached again rather than lost. Those spawns end, not sent again: a spawn that crashed
-  // the host would crash each host after it.
-  const heldNothing = (): boolean => kept.length === 0 && [...shells.values()].every(({ pid }) => pid === 0);
+  // The host went for a spawn it could not start while it held nothing (pane-host-server.ts's
+  // hostLeaves): its last word was that spawn's 127, and it ran no kept shell nor one it had answered.
+  // Any other close is a crash, and stays lost: reached again, a host that crashes on connecting would
+  // be launched forever.
+  const leftEmpty = (): boolean => lastFailed && kept.length === 0 && [...shells.values()].every(({ pid }) => pid === 0);
+
+  // The host is reached again, which starts this build's, and the spawns it never answered are sent
+  // there. The one that failed is not among them, since its exit came first, so a shell that cannot
+  // start anywhere ends each host once.
+  function leftHost(): void {
+    const resent = [...unanswered.values()].map((request): ToHost => ({ type: 'spawn', ...request }));
+    connection = null;
+    unanswered.clear();
+    void reconnect(resent);
+  }
 
   async function connect(): Promise<void> {
     const socketPath = options.socket;
@@ -241,6 +254,7 @@ export function paneHost(options: {
           clearTimeout(silence);
           kept = message.panes;
           hostBuild = message.build;
+          lastFailed = false;
           connection = open;
           return resolve();
         }
@@ -249,6 +263,8 @@ export function paneHost(options: {
         if (connection !== open) return;
         const shell = shells.get(message.key);
         shell?.hear(message);
+        lastFailed = message.type === 'exit' && message.unstarted !== undefined;
+        if (message.type === 'spawned' || message.type === 'exit') unanswered.delete(message.key);
         if (message.type !== 'exit') return;
         if (shells.get(message.key) === shell) shells.delete(message.key);
         // A kept shell no project took back ends too, or the host would read as holding it forever.
@@ -258,9 +274,8 @@ export function paneHost(options: {
       open.on('close', () => {
         if (!settled && token !== undefined) return impostor();
         if (settled && connection !== open) return;
-        if (settled && heldNothing()) {
-          dropConnection(HOST_LEFT);
-          void reconnect();
+        if (settled && leftEmpty()) {
+          leftHost();
           return;
         }
         settled = true;
@@ -283,6 +298,7 @@ export function paneHost(options: {
     spawn(request) {
       if (connection === null && !holding) return spawnShell(request);
       send({ type: 'spawn', ...request });
+      unanswered.set(request.key, request);
       // The shell itself is in the foreground until the host's first reading says otherwise. An empty
       // name would read as a program to the busy check, and a pane at its prompt would refuse a ship.
       return track(request.key, hostShell(request.key, { pid: 0, cols: request.cols, rows: request.rows, foreground: request.file }, '', send));

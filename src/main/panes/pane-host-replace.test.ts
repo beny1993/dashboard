@@ -232,7 +232,7 @@ describe('a pane host of another build', () => {
     expect(launched).toBe(0);
   });
 
-  it('stops when a spawn in it fails while it holds nothing, ending the spawns it never answered, and the next starts', async () => {
+  it('stops when a spawn in it fails while it holds nothing, and the spawns it never answered start in the next', async () => {
     const socketPath = socketOf();
     const failing = paneKey('/project', 1);
     const next = paneKey('/project', 2);
@@ -245,16 +245,14 @@ describe('a pane host of another build', () => {
     const reached = told(client);
     const first = client.spawn(request(failing));
     const second = client.spawn(request(next));
-    const exits = [first, second].map((shell) => new Promise<ShellExit>((resolve) => shell.onExit(resolve)));
-    expect(await exits[0]).toMatchObject({ exitCode: 127 });
-    expect(await exits[1]).toMatchObject({ exitCode: 1, lost: 'the pane host stopped before it started the pane' });
+    const exited = new Promise<ShellExit>((resolve) => first.onExit(resolve));
+    expect(await exited).toMatchObject({ exitCode: 127 });
     await reached;
-    expect(launched).toBe(1);
-    expect(client.holds()).toBe(true);
-    const again = client.spawn(request(next));
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(again.pid).toBe(100);
+    expect(launched).toBe(1);
+    expect(second.pid).toBe(100);
     expect(client.liveKeys()).toEqual([next]);
+    expect(client.holds()).toBe(true);
     expect(lost).toEqual([]);
   });
 
