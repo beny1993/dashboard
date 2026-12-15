@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T09:34:44.717Z",
-  "updatedAt": "2026-12-15T09:47:07.038Z",
+  "updatedAt": "2026-12-15T09:50:25.312Z",
   "branch": "a-warm-pnpm-cache-restores-node-pty-without",
-  "column": "Doing",
-  "order": 1
+  "pullRequest": 635,
+  "comments": [
+    {
+      "at": "2026-12-15T09:50:25.278Z",
+      "body": "Pull request #635 opened: Turn off pnpm's side-effects cache so a stale node-pty build is not restored https://github.com/naeemba/dashboard/pull/635"
+    }
+  ],
+  "column": "Review",
+  "order": 2
 }
