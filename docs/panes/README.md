@@ -257,7 +257,8 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
 - Given a kept pane host of another build, when its last shell ends (or a
   spawn in it fails and it holds none), then it is quit and this build's
   started, and the bar's notice goes. A pane started meanwhile starts in the
-  new host.
+  new host. A replace held up by a shell that outlived its kill is tried again
+  once that shell ends.
 
 ## Open questions
 

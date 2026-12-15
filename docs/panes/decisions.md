@@ -166,8 +166,9 @@ say "another version". `hostBuildVerdict` in `host-build.ts` decides:
   fails while it holds none. Nothing is lost, and the person never has to stop
   it. The app decides this, not the host: a host can't exit under a connected
   app, which would then run its shells itself, and a host in the field runs its
-  own old idle rule. A replace the app started by itself that failed is not
-  tried again until the next launch; the row stays.
+  own old idle rule. A replace the app started by itself that a shell held up
+  is tried again once that shell ends, since the host then holds nothing; a
+  spawn that fails there exits 127 and leaves it empty too.
 - Another build holding shells: kept, so no shell or Claude conversation is
   lost to an update, and the status bar says `Terminals run on another version,
   and new ones may fail · Ctrl+Shift+G to replace them`. A new terminal starts
@@ -188,8 +189,9 @@ build started while the old one still listens finds the socket taken and
 leaves, then launches and connects to its own. What main sends meanwhile, a
 pane's new spawn included, waits for the new host, so no shell starts in the
 app for the gap and dies with it. A shell that outlives its kill holds the old
-host up. The app then connects to it again, the row stays, and the action names
-the projects whose shells still run. When no host comes up after it, the action
+host up. The app then connects to it again, the row stays, the action names
+the projects whose shells still run, and the replace is tried again once those
+shells have ended. When no host comes up after it, the action
 says so, and shells die with the app that run.
 
 `update.terminals` answers a replace that failed as `{ refused }`, against

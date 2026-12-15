@@ -84,9 +84,6 @@ export function paneHost(options: {
   let holding = false;
   let held: ToHost[] = [];
   let replacing: Promise<HostReplace> | null = null;
-  // A replace this client started by itself that failed is not tried again on the next exit; the
-  // updates dialog's row stays for the person.
-  let selfReplaceFailed = false;
   let changed = (): void => undefined;
   const send = (message: ToHost): void => {
     if (holding) held.push(message);
@@ -115,11 +112,11 @@ export function paneHost(options: {
 
   // A host of another build is replaced whenever it holds no shell: at launch, and once the last shell
   // it held has ended or a spawn in it failed (panes-decision-3). Only the app can decide it, since a
-  // host exits only once no app is connected, and an older one runs its own idle rule.
+  // host exits only once no app is connected, and an older one runs its own idle rule. One held up is
+  // tried again on the next exit that leaves it empty: the shell that held it up is kept until it ends.
   async function replaceIfEmpty(): Promise<void> {
     if (holding || replacing !== null || verdict() !== 'replace') return;
-    const result = await replaceHost();
-    if (result.outcome !== 'replaced') selfReplaceFailed = true;
+    await replaceHost();
   }
 
   // Every shell this app runs in the host ended for `why`, and the connection forgotten.
@@ -237,7 +234,7 @@ export function paneHost(options: {
         if (shells.get(message.key) === shell) shells.delete(message.key);
         // A kept shell no project took back ends too, or the host would read as holding it forever.
         kept = kept.filter(({ key }) => key !== message.key);
-        if (!selfReplaceFailed) void replaceIfEmpty();
+        void replaceIfEmpty();
       }));
       open.on('close', () => {
         if (!settled && token !== undefined) return impostor();

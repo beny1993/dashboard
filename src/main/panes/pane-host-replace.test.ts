@@ -10,9 +10,13 @@ import { temporaryFolder } from '../testing/temporary-folder';
 // A pane host of another build (panes-decision-3), over a real socket: the old host is a server given
 // another build stamp, or none, and the app's launch starts this build's.
 
+// Ends a stubborn shell by its key, as one does once it has finished what held it past its kill.
+const endStubborn = new Map<string, () => void>();
+
 // A shell that ends as it is killed, as a real one does on its hangup, unless it is `stubborn`.
-function endingShell(pid: number, stubborn: boolean): PaneShell {
+function endingShell(pid: number, stubborn: boolean, key = ''): PaneShell {
   const exits: ((event: { exitCode: number }) => void)[] = [];
+  if (stubborn) endStubborn.set(key, () => exits.forEach((listener) => listener({ exitCode: 0 })));
   return {
     pid, process: 'zsh', cols: 80, rows: 24,
     write: () => undefined, resize: () => undefined, pause: () => undefined, resume: () => undefined,
@@ -28,6 +32,7 @@ const connections: net.Socket[] = [];
 afterEach(() => {
   for (const server of servers.splice(0)) server.close();
   for (const socket of connections.splice(0)) socket.destroy();
+  endStubborn.clear();
 });
 
 function request(key: string, unit: string | null = null): SpawnRequest {
@@ -35,12 +40,13 @@ function request(key: string, unit: string | null = null): SpawnRequest {
 }
 
 // A host listening at `socketPath` that stops listening when it would exit, as pane-host-entry.ts's
-// does. `keys` are the shells it runs already, each in a scope named after its key's number.
-function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn = false): void {
+// does. `keys` are the shells it runs already, each in a scope named after its key's number; `stubborn`
+// is true for all of them, or names the one that outlives its kill.
+function startHost(socketPath: string, build: string | undefined, keys: string[] = [], stubborn: boolean | string = false): void {
   prepareHostSocket(process.platform, socketPath);
   const listener = net.createServer();
   const own: net.Socket[] = [];
-  const host = paneHostServer(() => endingShell(100, stubborn), () => {
+  const host = paneHostServer(({ key }) => endingShell(100, stubborn === true || stubborn === key, key), () => {
     listener.close();
     for (const socket of own) socket.destroy();
   }, build);
@@ -163,6 +169,33 @@ describe('a pane host of another build', () => {
     expect(await client.replace()).toMatchObject({ outcome: 'held-up', survivors: [{ key }] });
     expect(client.runsOlderBuild()).toBe(true);
     expect(client.holds()).toBe(true);
+  });
+
+  it('is replaced by itself again once the shell that held up its last replace has ended', async () => {
+    const socketPath = socketOf();
+    const slow = paneKey('/gone', 1);
+    startHost(socketPath, 'old', [paneKey('/gone', 2), slow], slow);
+    let launched = 0;
+    const client = paneHost({
+      socket: socketPath, build: 'new', connectTries: 2, launch: () => { launched += 1; startHost(socketPath, 'new'); },
+      lost: () => undefined,
+    });
+    await client.ready;
+    // pane.reap: the shells of a project that did not reopen, taken and killed. The quick one's exit
+    // leaves nothing counted, so the app replaces by itself, and the slow one holds the host up.
+    const reaped = client.unclaimed();
+    const replaceStarted = told(client);
+    for (const { key } of reaped) client.killKept(key);
+    await replaceStarted;
+    expect(await client.replace()).toMatchObject({ outcome: 'held-up', survivors: [{ key: slow }] });
+    expect(client.runsOlderBuild()).toBe(true);
+    const retried = told(client);
+    endStubborn.get(slow)?.();
+    await retried;
+    expect(await client.replace()).toEqual({ outcome: 'replaced' });
+    expect(launched).toBeGreaterThan(0);
+    expect(client.runsOlderBuild()).toBe(false);
+    expect(client.liveKeys()).toEqual([]);
   });
 
   it('is adopted when it is this build', async () => {
