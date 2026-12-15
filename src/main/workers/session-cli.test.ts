@@ -114,6 +114,12 @@ describe('parseSessionCommand', () => {
     expect(parseSessionCommand(['run', '2:3', '--worktree', '--from= ', 'go'])).toMatchObject({ ok: false, message: '--from needs a branch or a commit' });
   });
 
+  it('reads --name, trimmed, and refuses a blank one', () => {
+    expect(parseSessionCommand(['start', '--name', ' cache study ', 'research the cache'])).toMatchObject({ ok: true, command: { name: 'cache study', prompt: 'research the cache' } });
+    expect(parseSessionCommand(['run', '2:3', 'go'])).not.toHaveProperty('command.name');
+    expect(parseSessionCommand(['run', '2:3', '--name= ', 'go'])).toMatchObject({ ok: false, message: expect.stringContaining('--name') });
+  });
+
   // The editor is numbered below the terminals, and nothing here is for it.
   it('takes only a terminal id', () => {
     expect(parseSessionCommand(['release', '2:3'])).toEqual({ ok: true, command: { kind: 'release', id: '2:3' } });
