@@ -53,3 +53,5 @@ One line per merged change: date and why.
   spawn-helper without its exec bit, so the node-pty patch sets it
 - 2026-12-15 — Panes are resized, moved and reordered with the mouse and by key, and the layout is
   kept in the session (panes-decision-4): the split was fixed at half and the list at number order
+- 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:
+  a root `postinstall` sets the spawn-helpers' exec bit that the install took off
