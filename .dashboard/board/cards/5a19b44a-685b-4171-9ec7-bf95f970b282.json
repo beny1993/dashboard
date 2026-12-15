@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T09:24:16.397Z",
-  "updatedAt": "2026-12-15T15:49:11.207Z",
+  "updatedAt": "2026-12-15T19:21:28.704Z",
   "branch": "a-pane-host-from-an-older-build-is-replaced",
   "pullRequest": 634,
   "comments": [
@@ -24,8 +24,12 @@
     {
       "at": "2026-12-15T11:29:29.528Z",
       "body": "No review worktree: /pr-loop is not installed (no /Users/benyaminchehrazi/.claude/commands/pr-loop.md); install it with `git clone https://github.com/naeemba/claude-pr-loop && cd claude-pr-loop && ./install.sh`, then start the review again"
+    },
+    {
+      "at": "2026-12-15T19:21:28.651Z",
+      "body": "Pull request #634 merged: Replace a pane host of an older build: quietly when empty, on asking when it holds shells https://github.com/naeemba/dashboard/pull/634"
     }
   ],
-  "column": "Review",
-  "order": 1
+  "column": "Done",
+  "order": 543
 }
