@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T11:29:34.166Z",
-  "updatedAt": "2026-12-15T11:29:34.166Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-12-15T11:29:45.114Z",
+  "branch": "panes-are-resized-moved-and-reordered-with",
+  "column": "Doing",
+  "order": 1
 }
