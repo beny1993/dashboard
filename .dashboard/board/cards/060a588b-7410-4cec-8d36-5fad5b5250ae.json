@@ -5,7 +5,14 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T11:29:34.166Z",
-  "updatedAt": "2026-12-15T11:29:34.166Z",
-  "column": "Backlog",
-  "order": 5
+  "updatedAt": "2026-12-15T11:34:03.172Z",
+  "branch": "panes-are-resized-moved-and-reordered-with",
+  "comments": [
+    {
+      "at": "2026-12-15T11:34:03.170Z",
+      "body": "Overlap check before coding: #634 (A pane host from an older build is replaced on launch, in Review) changes files this card must also change: docs/panes/README.md, docs/panes/decisions.md, docs/panes/history.md, src/renderer/keys/help.ts, src/shared/app/bridge.ts and README.md. The overlap is textual (panes docs, help rows, one bridge type), not the same feature: #634 is the pane host process, this card is the terminals view's layout (src/renderer/app/page.ts, index.css, session.ts, actions.ts). No other open PR touches the pane layout."
+    }
+  ],
+  "column": "Doing",
+  "order": 1
 }
