@@ -5,7 +5,8 @@
   "priority": "medium",
   "parent": null,
   "createdAt": "2026-12-15T12:32:38.599Z",
-  "updatedAt": "2026-12-15T12:32:38.599Z",
-  "column": "Backlog",
-  "order": 6
+  "updatedAt": "2026-12-15T12:32:49.606Z",
+  "branch": "project-tabs-in-the-title-bar-are-reordered",
+  "column": "Doing",
+  "order": 1
 }
