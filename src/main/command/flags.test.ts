@@ -53,7 +53,7 @@ describe('flagOf', () => {
 // a constant (`_FLAG = '--`) or a `case '--` counts too, or one would pass unseen.
 const HAND_MATCHED: Record<string, number> = {
   'src/main/command/dashboard-cli.ts': 1, // --version, alone
-  'src/main/workers/session-cli.ts': 20, // landed's, --from and the hooks' notify and failed, written by the app
+  'src/main/workers/session-cli.ts': 21, // landed's, --from and the hooks' notify and failed (its --limit too), written by the app
   'src/main/board/board-cli.ts': 1, // --help
 };
 
