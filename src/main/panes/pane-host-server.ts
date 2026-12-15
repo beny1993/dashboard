@@ -9,7 +9,8 @@ type Spawn = (request: SpawnRequest) => PaneShell;
 
 type Entry = { shell: PaneShell; request: SpawnRequest; copy: PaneScreenCopy; foreground: string };
 
-export function paneHostServer(spawn: Spawn, idle: () => void) {
+// `build` is the host's build stamp, told to each app arriving (host-build.ts).
+export function paneHostServer(spawn: Spawn, idle: () => void, build?: string) {
   const entries = new Map<string, Entry>();
   let send: ((message: FromHost) => void) | null = null;
 
@@ -58,7 +59,7 @@ export function paneHostServer(spawn: Spawn, idle: () => void) {
         cols: shell.cols, rows: shell.rows, foreground: foregroundName(shell) ?? '', screen: copy.replay(),
         unit: request.scope?.unit ?? undefined,
       }));
-      sender({ type: 'panes', panes, proof });
+      sender({ type: 'panes', panes, proof, build });
     },
     // The app went: quit, a crash, a restart. The shells stay. A host with nothing left to keep has no
     // reason to stay up, and the next app starts its own.

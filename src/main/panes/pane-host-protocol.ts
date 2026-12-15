@@ -185,8 +185,9 @@ export type Survivor = {
 };
 
 export type FromHost =
-  // `proof` answers the hello's nonce, when there was one.
-  | { type: 'panes'; panes: Survivor[]; proof?: string }
+  // `proof` answers the hello's nonce, when there was one. `build` is the host's build stamp, which the
+  // app weighs against its own (host-build.ts); a host older than it leaves it out.
+  | { type: 'panes'; panes: Survivor[]; proof?: string; build?: string }
   // Another app is connected; this one runs its shells itself. `proof` as for panes.
   | { type: 'busy'; proof?: string }
   | { type: 'spawned'; key: string; pid: number }

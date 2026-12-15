@@ -3,7 +3,8 @@ import { randomBytes } from 'node:crypto';
 import net from 'node:net';
 import { hostProof, line, lineReader, paneOfKey, type FromHost, type SpawnRequest, type Survivor, type ToHost } from './pane-host-protocol';
 import { spawnShell, type PaneShell, type ShellExit } from './pane-shell';
-import { attempt, reachHost } from './host-socket';
+import { attempt, reachHost, stopsAnswering } from './host-socket';
+import { hostBuildVerdict } from './host-build';
 import { posixQuoted, taskArguments } from '../../shared/panes/shell';
 
 // The app's half of the pane host: the shells main asks for, run in the host when there is one and in
@@ -25,6 +26,12 @@ export type PaneHost = {
   holds(): boolean;
   // The key of every shell the host runs for this app: taken back, spawned, or kept for a later adopt.
   liveKeys(): string[];
+  // Whether the host runs an older build than this app's, kept at launch for the shells it held
+  // (host-build.ts).
+  runsOlderBuild(): boolean;
+  // That host quit, every shell in it ended, and one of this build started in its place. False when
+  // the old host still answered after the wait, which this app is then connected to again.
+  replace(): Promise<boolean>;
 };
 
 type HostShell = PaneShell & { hear(message: FromHost): void; lose(why: string): void };
@@ -33,6 +40,7 @@ type HostShell = PaneShell & { hear(message: FromHost): void; lose(why: string):
 const LOST_EXIT = 1;
 // Why every shell it held ended, as a terminal agent's main is told it (dead-agent.ts).
 const HOST_STOPPED = 'its connection closed, so every pane it ran has ended';
+const HOST_REPLACED = 'it ran an older version and was replaced, so every pane it ran has ended';
 // How long the first answer may take. A real host answers on connect, even with megabytes of screens.
 const ANSWER_WAIT_MS = 10_000;
 
@@ -46,8 +54,11 @@ export function paneHost(options: {
   impostor?(): void;
   // In place of ANSWER_WAIT_MS, for a test.
   answerWaitMs?: number;
-  // How long a launched host is waited for (reachHost); a test passes 0.
+  // How long a launched host is waited for (reachHost), and a quit one to go (stopsAnswering); a test
+  // passes 0.
   connectTries?: number;
+  // This app's build stamp, weighed against the host's (host-build.ts). Without it any host is adopted.
+  build?: string;
   // Where hosts of older protocol versions listen, whose shells are ended (olderHostSockets).
   older?: readonly string[];
   // The scope of a shell an older host kept, stopped once the shell is killed, so what it detached
@@ -58,16 +69,51 @@ export function paneHost(options: {
 }): PaneHost {
   let connection: net.Socket | null = null;
   let kept: Survivor[] = [];
+  // The connected host's build stamp, when it said one, and whether it was kept for being older.
+  let hostBuild: string | undefined;
+  let olderBuild = false;
   const shells = new Map<string, HostShell>();
   const send = (message: ToHost): void => { connection?.write(line(message)); };
 
-  async function connect(): Promise<void> {
+  // Settles `ready` only once a host of another build holding no shells has been replaced, so no
+  // project adopts from it or spawns in it.
+  async function start(): Promise<void> {
     // Not waited on: an older host has nothing the new one needs.
     for (const older of options.older ?? []) {
       void endOlderHost(older, options.answerWaitMs ?? ANSWER_WAIT_MS).then((ended) => {
         for (const { unit } of ended) if (unit !== undefined) options.stopScope?.(unit);
       });
     }
+    await connect();
+    if (connection === null || options.build === undefined) return;
+    const verdict = hostBuildVerdict(options.build, hostBuild, kept.length);
+    if (verdict === 'replace') await replaceHost();
+    olderBuild = runsOlder();
+  }
+
+  // Connected to a host that said another build than this app's, or none.
+  const runsOlder = (): boolean => connection !== null && options.build !== undefined && hostBuild !== options.build;
+
+  // The connected host quit in the messages every version knows, since it is another build's: each
+  // shell it runs killed and the connection closed, after which it exits as it does once no app is
+  // left and its last shell has ended (pane-host-server.ts). Then this build's host is started and
+  // connected. A shell that outlives its kill holds the old one up, and it is connected to again.
+  async function replaceHost(): Promise<boolean> {
+    const open = connection;
+    if (open === null || options.socket === null) return false;
+    for (const key of [...shells.keys(), ...kept.map((survivor) => survivor.key)]) send({ type: 'kill', key });
+    for (const { unit } of kept) if (unit !== undefined) options.stopScope?.(unit);
+    connection = null;
+    kept = [];
+    for (const shell of shells.values()) shell.lose(HOST_REPLACED);
+    shells.clear();
+    open.end();
+    const gone = await stopsAnswering(options.socket, options.connectTries);
+    await connect();
+    return gone;
+  }
+
+  async function connect(): Promise<void> {
     const socketPath = options.socket;
     if (socketPath === null) {
       options.lost('The pane host\'s pipe token could not be read or made; shells die with the app this run');
@@ -119,9 +165,12 @@ export function paneHost(options: {
           settled = true;
           clearTimeout(silence);
           kept = message.panes;
+          hostBuild = message.build;
           connection = open;
           return resolve();
         }
+        // A host quit for another (replaceHost) can still be saying what its shells did.
+        if (connection !== open) return;
         shells.get(message.key)?.hear(message);
         if (message.type === 'exit') shells.delete(message.key);
       }));
@@ -146,7 +195,7 @@ export function paneHost(options: {
   }
 
   return {
-    ready: connect(),
+    ready: start(),
     spawn(request) {
       if (connection === null) return spawnShell(request);
       send({ type: 'spawn', ...request });
@@ -168,6 +217,13 @@ export function paneHost(options: {
     killKept: (key) => send({ type: 'kill', key }),
     holds: () => connection !== null,
     liveKeys: () => [...shells.keys(), ...kept.map(({ key }) => key)],
+    runsOlderBuild: () => olderBuild,
+    async replace() {
+      olderBuild = false;
+      const gone = await replaceHost();
+      olderBuild = runsOlder();
+      return gone;
+    },
   };
 }
 

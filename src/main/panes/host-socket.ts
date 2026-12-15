@@ -22,6 +22,16 @@ export async function reachHost(socketPath: string, launch: () => void, tries = 
   return socket;
 }
 
+// Whether a host told to quit has gone from its socket within `tries` pauses: a host of this build
+// launched while it still answers would find the socket taken and leave (claimHostSocket).
+export async function stopsAnswering(socketPath: string, tries = CONNECT_TRIES): Promise<boolean> {
+  for (let tried = 0; tried < tries; tried += 1) {
+    if (!(await canConnect(socketPath))) return true;
+    await new Promise((resolve) => setTimeout(resolve, CONNECT_PAUSE_MS));
+  }
+  return !(await canConnect(socketPath));
+}
+
 // Whether a host starting may listen on the socket. Not while another host answers on it: taking the
 // socket from a live one leaves what it runs (shells, worker screens' sessions) where no app can reach
 // it, and the next start of each runs a second copy. `before` runs once the socket is this host's to
