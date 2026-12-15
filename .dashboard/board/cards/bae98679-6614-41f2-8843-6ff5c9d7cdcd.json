@@ -5,7 +5,7 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-10T17:19:51.427Z",
-  "updatedAt": "2026-12-15T10:03:15.484Z",
+  "updatedAt": "2026-12-15T10:03:25.519Z",
   "branch": "research-v3-agent-runtimes-behind-one-inter",
   "pullRequest": 628,
   "comments": [
@@ -20,8 +20,12 @@
     {
       "at": "2026-12-15T10:03:15.484Z",
       "body": "PR #628 closed unmerged on request (2026-12-15): research parked, to be concluded later. Branch research-v3-agent-runtimes-behind-one-inter kept."
+    },
+    {
+      "at": "2026-12-15T10:03:25.488Z",
+      "body": "Pull request #628 closed without merging: Research: agent runtimes behind one interface (Codex, Gemini, OpenCode) https://github.com/naeemba/dashboard/pull/628; back to Doing"
     }
   ],
-  "column": "Review",
+  "column": "Doing",
   "order": 0
 }
