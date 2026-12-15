@@ -78,7 +78,7 @@ export type DispatchedWorker = {
   // The project whose page the pane is on, and the worker's session name.
   project: string;
   name: string;
-  // The first words of the prompt it was given.
+  // The name main gave its pane (terminals.ts's startName), else the first words of its prompt.
   about: string;
   status: WorkerStatus;
   // What the row says in place of the status: what a paused worker waits on, as waitingText says it,
@@ -90,13 +90,6 @@ export type DispatchedWorker = {
 
 // The order the count and the popup give the states in: what still runs first, what is finished last.
 const ORDER: readonly WorkerStatus[] = ['working', 'stalled', 'paused', 'blocked', 'done', 'idle'];
-
-const ABOUT_WORDS = 8;
-
-export function workerAbout(prompt: string): string {
-  const words = prompt.trim().split(/\s+/).filter(Boolean);
-  return words.length > ABOUT_WORDS ? `${words.slice(0, ABOUT_WORDS).join(' ')}…` : words.join(' ');
-}
 
 // What a worker is doing now. Its agent gone, it is idle whatever its hooks last said: the pane is a
 // shell again. Running, a pause if its Stop hook said it waits on something, else its hooks' last
@@ -136,13 +129,13 @@ export function workersHeading(workers: readonly DispatchedWorker[], queued: num
 
 // The popup's rows: the states in ORDER, each in the order main gave them. Choosing one answers with
 // its pane id. A worker whose session has used the prompt cache says whether it is still warm, from
-// `caches` (the usage sweep's).
+// `caches` (the usage sweep's). Its name leads with what it is about, as every pane label does.
 export function workerRows(workers: readonly DispatchedWorker[], caches: Readonly<Record<string, CacheUse>>, now: number): SearchRow<string>[] {
   return workers.toSorted((one, other) => ORDER.indexOf(one.status) - ORDER.indexOf(other.status)).map((worker) => {
     const cache = caches[worker.id];
     return {
-      name: `${worker.project} · ${paneLabel(paneFromId(worker.id).index)}`,
-      detail: [worker.detail ?? worker.status, cache && cacheWarmth(cache, now).text, worker.about].filter(Boolean).join(' · '),
+      name: `${worker.project} · ${paneLabel(paneFromId(worker.id).index, undefined, worker.about || undefined)}`,
+      detail: [worker.detail ?? worker.status, cache && cacheWarmth(cache, now).text].filter(Boolean).join(' · '),
       choice: worker.id,
     };
   });

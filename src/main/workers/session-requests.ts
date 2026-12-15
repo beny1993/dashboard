@@ -6,9 +6,9 @@ import path from 'node:path';
 import { isInside } from '../panes/shell-directory';
 import type { ProjectNamed } from '../projects/project-named';
 import { answered, namesItsTarget, parseSessionCommand, refused, type HookTold, type RunWords, type SessionCommand, type SessionReply, type SessionRequest } from './session-cli';
-import { MAIN_INDEX, paneFromId, terminalId } from '../../shared/panes/terminals';
+import { MAIN_INDEX, paneFromId, terminalId, workerAbout } from '../../shared/panes/terminals';
 import type { Refused, WorkerState } from '../../shared/app/bridge';
-import { waitingText, withJobs, workerAbout, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
+import { waitingText, withJobs, isPaused, pausedAtWork, pausedOnlyOnCi, type DispatchedWorker, type QueueStanding, type StopWaiting } from '../../shared/workers/worker-roster';
 import { baseName } from '../../shared/app/base-name';
 import { paneLink } from '../../shared/workers/pane-link';
 import { doneReport, PAUSE_CEILING_MS, oneLine, REVIEW_HELD, stallNotice } from '../../shared/workers/done-report';
@@ -45,7 +45,7 @@ import type { MainNotice } from '../chat/notice-hold';
 
 // What a worker is started on. Whether it is a Claude screen or Claude Code in the pane's terminal,
 // and what either is started with, is pane.dispatch's (actions/pane/dispatch.ts).
-export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice'> & { directory: string; cardId: string | null; dispatcherPath: string };
+export type WorkerStart = Pick<RunWords, 'prompt' | 'as' | 'choice' | 'name'> & { directory: string; cardId: string | null; dispatcherPath: string };
 
 export type SessionPorts = {
   // The open project a folder is in — its checkout or one of its worktrees — or -1.
@@ -130,6 +130,8 @@ export type SessionPorts = {
   openPullRequests(projectPath: string): Promise<readonly OpenPullRequest[]>;
   // The model the pane's worker was started on, when one was chosen (pane-actions.ts).
   modelOf(id: string): string | null;
+  // What main called the pane when it started work there (pane-actions.ts), for the label column.
+  taskNameOf(id: string): string | undefined;
   // A worker closed by `pane landed`, why, and what pane.release answered: logged and shown.
   released(id: string, reason: string, output: string): void;
   // What became of the throwaway of a pane that went without a release: logged under its project.
@@ -406,7 +408,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   const nameOfPane = (id: string): string => workerSessionName(paneProject(id) ?? '', paneFromId(id).index);
 
   async function run(id: string, slot: number, dispatcherPath: string, words: RunWords): Promise<SessionReply> {
-    const { prompt, card: typedCard, worktree, from, folder, as, choice } = words;
+    const { prompt, card: typedCard, worktree, from, folder, as, choice, name } = words;
     const refusal = worker(id, slot);
     if (refusal !== null) return refused(refusal);
     const projectPath = pageFolder(ports, paneFromId(id).slot);
@@ -458,7 +460,7 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
     const { index } = paneFromId(id);
     states.delete(id);
     forgetWorker(id);
-    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, choice, cardId: card, dispatcherPath });
+    const started = await ports.startWorker(id, { directory, prompt: prompt + worktreePrompt(neighbours), as, choice, cardId: card, dispatcherPath, name });
     if (isRefused(started)) return refused(started.refused);
     dispatched.set(id, { dispatcher: slot, about: workerAbout(prompt) });
     handedWork(id);
@@ -471,10 +473,10 @@ export function sessionRequests(ports: SessionPorts): SessionAnswers {
   function start(command: Extract<SessionCommand, { kind: 'start' }>, projectPath: string, folder: string | null, asker: Asker): Promise<{ output: string } | Refused> | Refused {
     const asked = projectAsked(asker, command.project, ports.findProject);
     if (isRefused(asked)) return asked;
-    const { project, first, after, prompt, card, worktree, from, as, choice } = command;
+    const { project, first, after, prompt, card, worktree, from, as, choice, name } = command;
     return pool.start.call({
       dispatcherPath: projectPath, projectPath: asked.path ?? projectPath, cardId: card, after, first, returnTo: null,
-      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice },
+      work: { kind: 'run', project, prompt, card, worktree, from, folder, as, choice, ...(name === undefined ? {} : { name }) },
     });
   }
 

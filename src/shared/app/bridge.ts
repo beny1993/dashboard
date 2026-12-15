@@ -101,8 +101,9 @@ export type ExportWrite = { path: string } | { refused: string };
 // `manager` is the manager's workers, which have no slot in `projects`; openPanesOf reads both.
 // `screens` is the worker panes drawn as a Claude screen rather than a terminal (pane run, the default off Windows).
 // `editors` is the slots whose nvim is running, which after a restart is one the pane host kept: the
-// screen must not start it over.
-export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; editors?: number[] };
+// screen must not start it over. `names` is what main called each pane it started work in, by pane id
+// (terminals.ts's paneTaskLabel), which every screen's bar shows under a name you typed.
+export type OpenProjects = { projects: (Project | null)[]; panes: number[][]; manager?: number[]; screens?: string[]; editors?: number[]; names?: Record<string, string> };
 
 // What the board hands main when a card is moved into Ship. The slot is the project's page, which is
 // what says whose workers are candidates for the agent.

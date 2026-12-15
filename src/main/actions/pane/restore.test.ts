@@ -28,6 +28,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
   const records: WorktreeEntry[] = [];
   const mainsWorkers = new Map<string, string>();
   const listened: string[] = [];
+  const names = new Map<string, string>();
   const ports: PaneRestorePorts = {
     kept: () => kept.map((each) => ({ survivor: each, shell: {} as PaneShell })),
     listenTo: (id) => { listened.push(id); },
@@ -39,6 +40,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
     panesBeforeLaunch: new Map([['card-1', 2]]),
     realPath: (folder) => folder,
     givePane: (entry, index) => { records.push({ ...entry, pane: index }); },
+    name: (id, name) => { names.set(id, name); },
     mainsWorkers,
     hasCommand: (id) => commands.has(id),
     setPaneCommand: (id, command) => { commands.set(id, command); },
@@ -51,7 +53,7 @@ function restoring(saved: Map<number, PaneConversation>, kept: Survivor[] = [], 
       return { output: 'started' };
     },
   };
-  return { restore: bind(paneRestore, ports), commands, dispatched, records, mainsWorkers, listened };
+  return { restore: bind(paneRestore, ports), commands, dispatched, records, mainsWorkers, listened, names };
 }
 
 describe('pane.restore', () => {
@@ -63,9 +65,9 @@ describe('pane.restore', () => {
     ]));
     await restore.call({ slot: 2, projectPath: API, firstPane: null });
     expect(dispatched).toMatchObject([
-      { id: '2:1', directory: API, resume: OURS, prompt: null, dispatcherPath: null, as: 'terminal' },
-      { id: '2:2', directory: CARD.worktreePath, resume: CARDS, dispatcherPath: null, as: 'terminal' },
-      { id: '2:3', directory: API, resume: MAINS, dispatcherPath: '/work/desk', as: 'terminal' },
+      { id: '2:1', directory: API, resume: OURS, prompt: null, dispatcherPath: null, as: 'terminal', name: null },
+      { id: '2:2', directory: CARD.worktreePath, resume: CARDS, dispatcherPath: null, as: 'terminal', name: 'fix' },
+      { id: '2:3', directory: API, resume: MAINS, dispatcherPath: '/work/desk', as: 'terminal', name: null },
     ]);
     expect(records).toEqual([{ ...CARD, pane: 2 }]);
   });
@@ -83,6 +85,17 @@ describe('pane.restore', () => {
     expect(commands.get('2:-1')).toEqual({ args: 'editor', directory: API });
     expect(listened).toEqual(['2:1', '2:-1']);
     expect(dispatched).toEqual([]);
+  });
+
+  it('names a card\'s pane for its card when the host kept it or its screen comes back, with no dispatch to name it', async () => {
+    const card = { session: CARDS, directory: CARD.worktreePath };
+    const kept = restoring(new Map([[2, card]]), [survivor(2)]);
+    await kept.restore.call({ slot: 2, projectPath: API, firstPane: null });
+    expect(kept.dispatched).toEqual([]);
+    expect([...kept.names]).toEqual([['2:2', 'fix']]);
+    const screen = restoring(new Map(), [], [{ index: 2, dispatcherPath: '/work/desk', ...card }]);
+    await screen.restore.call({ slot: 2, projectPath: API, firstPane: null });
+    expect([...screen.names]).toEqual([['2:2', 'fix']]);
   });
 
   it('opens a worker screen\'s pane again when it closed, and gives main its worker back', async () => {

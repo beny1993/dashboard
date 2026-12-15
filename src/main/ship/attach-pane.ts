@@ -1,6 +1,6 @@
 import type { ShipResult, WorktreeEntry } from '../../shared/app/bridge';
 import { baseName } from '../../shared/app/base-name';
-import { terminalId } from '../../shared/panes/terminals';
+import { cardPaneName, terminalId } from '../../shared/panes/terminals';
 import { isRefused, type BoundAction } from '../actions/action';
 import { NO_CHOICE, type WorkerChoice } from '../../shared/workers/worker-choice';
 
@@ -35,6 +35,7 @@ export function paneAttacher(ports: AttachPanePorts): (entry: WorktreeEntry, slo
     const pane = terminalId(slot, index);
     const started = await ports.dispatch.call({
       id: pane, projectPath: project.path, directory: entry.worktreePath, prompt, resume: null, cardId: entry.cardId, dispatcherPath: project.path, as: null, choice,
+      name: cardPaneName(entry),
     });
     if (isRefused(started)) return { ok: false, message: started.refused };
     return { ok: true, entry: given, pane };

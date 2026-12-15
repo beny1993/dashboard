@@ -5,7 +5,7 @@ import { paneDispatch, paneKind, screenNeedsShell, startChoice, type PaneDispatc
 
 const SHIP: PaneDispatchInput = {
   id: '2:3', projectPath: '/work/api', directory: '/work/api.worktrees/fix', prompt: '/work-card c1',
-  resume: null, cardId: 'c1', dispatcherPath: null, as: null, choice: NO_CHOICE,
+  resume: null, cardId: 'c1', dispatcherPath: null, as: null, choice: NO_CHOICE, name: null,
 };
 const RUN: PaneDispatchInput = { ...SHIP, directory: '/work/api', prompt: 'research the cache', cardId: null, dispatcherPath: '/work/desk' };
 
@@ -25,7 +25,7 @@ function started(platform = 'linux', shell: PaneShell = { directory: '/work/api'
     startedWith: (session) => (session === 'old' ? { model: 'opus', effort: 'max', mode: null } : NO_CHOICE),
     defaults: () => defaults,
     ranAs: (session, kind) => { seen.ranAs = `${session} ${kind}`; },
-    starting: (_id, _projectPath, dispatcherPath, model) => { seen.claimed = dispatcherPath; seen.model = model; },
+    starting: (_id, { dispatcherPath, model }) => { seen.claimed = dispatcherPath; seen.model = model; },
     shellOf: () => shell,
     terminal: (id, directory, agentArguments) => { seen.terminal = { id, directory, words: agentArguments.join(' ') }; },
     plainShell: (_id, directory) => { seen.plainShell = directory; seen.order.push('plainShell'); },
@@ -144,6 +144,10 @@ describe('pane.dispatch', () => {
     const { seen, dispatch } = started();
     expect(await dispatch.call({ ...SHIP, as: 'window' })).toEqual({ refused: 'a pane runs a screen or a terminal' });
     expect(await dispatch.call({ ...SHIP, id: '' })).toEqual({ refused: 'no pane was given' });
+    // A name is null for none, never blank, and never left out: a door that forgets it is refused.
+    const unread = { refused: 'the pane request was not one the app could read' };
+    expect(await dispatch.call({ ...SHIP, name: '' })).toEqual(unread);
+    expect(await dispatch.call({ ...SHIP, name: undefined })).toEqual(unread);
     expect(seen).toEqual({ order: [] });
   });
 });

@@ -56,7 +56,7 @@ import { createPaneOutputWiring } from './panes/pane-output-wiring';
 import { createBoardWiring } from './board/board-wiring';
 import { createNotesWiring } from './notes/notes-wiring';
 import {
-  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, showMode, showNotesPage, typedNames, type Page,
+  createPageBuilder, fitPage, focusTerminals, focusedChat, focusedPane, openIndices, restylePanes, setTypedName, showMode, showNotesPage, typedNames, type Page,
 } from './app/page';
 import { neighborPane, paneAtPosition, stepPane } from '../shared/panes/pane-layout';
 import { closePane, runLayoutAction, runPaneAction, type PanePorts } from './panes/pane-actions';
@@ -595,11 +595,11 @@ function namePane(page: Page): void {
   void promptOverlay(
     'Name this pane',
     pane.typedName ?? '',
-    pane.title?.trim() || 'unnamed',
-    'Enter names it. An empty box goes back to following the title. Escape keeps what it has.',
+    paneName({ taskName: pane.taskName, title: pane.title }) ?? 'unnamed',
+    'Enter names it. An empty box goes back to the name main gave it, else the title. Escape keeps what it has.',
   ).then((answer) => {
     // Stored as typed and trimmed on the way out, by paneName, which is where every name arrives.
-    if (answer !== null) pane.typedName = answer;
+    if (answer !== null) setTypedName(pane, answer);
     // The keyboard goes back to the pane whichever way the dialog went: the sheet that held it has been
     // removed, so without this the keystrokes land on <body> and typing in the pane does nothing.
     // showPage redraws the status on its way through, and that redraw writes the session file, which is

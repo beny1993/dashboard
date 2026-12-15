@@ -51,6 +51,17 @@ One line per merged change: date and why.
   ran and lazygit was `command not found`
 - 2026-12-14 — Fresh worktrees' shells start: node-pty 1.1.0's tarball ships the prebuilt
   spawn-helper without its exec bit, so the node-pty patch sets it
+- 2026-12-15 — A worker pane is named for the task main gave it (card title, `--name` or the
+  prompt's first words): every pane main started read `terminal 2`, `terminal 3`
+- 2026-12-15 — The task name leads a pane's label (`fix the login · terminal 3`) and a card's pane
+  the pane host kept through a restart is named from its card: Benyamin's build read
+  `terminal 3 · review: …` and `terminal 2` for a pane kept from before the restart
+- 2026-12-15 — Each pane and main is a framed box with its name in the top line, the focused
+  one's in the accent colour: the name had nowhere to show on an open worker
+- 2026-12-15 — The frame's line stops either side of the name rather than running under it, each
+  frame is isolated, and a folded worker's buttons sit in its line: in see-through mode the line
+  struck through every name, the frames drew over every dialog and a zoomed pane, and a folded
+  worker's buttons were cut off. The editor is unframed again (panes-decision-5)
 - 2026-12-15 — Panes are resized, moved and reordered with the mouse and by key, and the layout is
   kept in the session (panes-decision-4): the split was fixed at half and the list at number order
 - 2026-12-15 — A second `pnpm install` on a mac no longer leaves panes unable to start a shell:

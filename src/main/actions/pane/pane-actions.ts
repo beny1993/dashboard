@@ -3,7 +3,7 @@ import { screenKey } from '../../../shared/workers/screen-key';
 import type { ModelInfo } from '@anthropic-ai/claude-agent-sdk';
 import { agentStartEntry } from '../../../shared/app/log-entry';
 import type { PaneCommand } from '../../../shared/panes/pane-reading';
-import { paneFromId, terminalId } from '../../../shared/panes/terminals';
+import { paneFromId, paneTaskLabel, terminalId } from '../../../shared/panes/terminals';
 import { bind, type BoundAction } from '../action';
 import { paneClose, type PaneClosePorts } from './close';
 import { paneDispatch, type PaneDispatchPorts } from './dispatch';
@@ -20,7 +20,7 @@ import { paneModel, type PaneModelPorts } from './model';
 // is tested in pane-actions.test.ts, every other decision in its action's own test.
 type PaneActionsMain = Pick<PaneDispatchPorts, 'platform' | 'shellCommand' | 'userData' | 'workerOff' | 'newSession' | 'ranAs' | 'startedWith' | 'defaults'>
   & Omit<PaneClosePorts, 'project'> & Pick<PaneOpenPorts, 'project'> & Omit<PaneSendPorts, 'handTo' | 'mainsWorkerIn'> & Pick<PaneModelPorts, 'screenIn' | 'agentIn' | 'prompt'>
-  & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
+  & Omit<PaneRestorePorts, 'dispatch' | 'mainsWorkers' | 'hasCommand' | 'reserve' | 'name'> & Pick<PaneReapPorts, 'unclaimed' | 'keep' | 'inSession' | 'killKept' | 'pruneLeases'> & {
     // The session command's answers about the pane, forgotten: it is the new agent's.
     forgetAnswers(id: string): void;
     // Main's claim on each pane: the main its worker reports to.
@@ -49,7 +49,10 @@ export type PaneActions = {
   // The model the pane's agent was started on, or switched to since (pane.model), when one was chosen,
   // for pane list and pane status.
   modelOf(id: string): string | null;
-  // The pane let go of for good (main's dropPane): a later pane at its id starts on no model.
+  // What main called each pane it started work in (paneTaskLabel), by pane id, for every screen's bar.
+  names(): Record<string, string>;
+  nameOf(id: string): string | undefined;
+  // The pane let go of for good (main's dropPane): a later pane at its id starts on no model and no name.
   forget(id: string): void;
   reap: BoundAction;
 };
@@ -57,6 +60,7 @@ export type PaneActions = {
 export function paneActions(main: PaneActionsMain): PaneActions {
   const models = new Map<string, string>();
   const startedOn = (id: string, model: string | null | undefined) => (model ? models.set(id, model) : models.delete(id));
+  const names = new Map<string, string>();
   const restart = bind(paneRestart, { ...main, running: (id) => main.shells.has(id) });
   // The pane's shell started over in the folder, running `args`. The pane keeps its id; the old shell
   // is killed first, since two processes writing to one id is what retargeting a live pane would leave.
@@ -78,9 +82,14 @@ export function paneActions(main: PaneActionsMain): PaneActions {
     ranAs: main.ranAs,
     startedWith: main.startedWith,
     defaults: main.defaults,
-    starting(id, projectPath, dispatcherPath, model) {
+    starting(id, { projectPath, dispatcherPath, model, name }) {
       main.forgetAnswers(id);
       startedOn(id, model);
+      // A start that names nothing (New Claude, a plain worker's resume) leaves no stale name behind.
+      if (name === null) names.delete(id);
+      else names.set(id, name);
+      // The pane may be one already open, which no opening redraws: every screen is told here.
+      main.changed();
       // Set to the main it reports to, or cleared for an agent that is not main's worker.
       if (dispatcherPath === null) main.mainsWorkers.delete(id);
       else main.mainsWorkers.set(id, dispatcherPath);
@@ -119,6 +128,10 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       hasCommand: (id) => main.commands.has(id),
       reserve: (id, directory) => main.commands.set(id, { args: [], directory }),
       dispatch: dispatch.call,
+      name(id, name) {
+        const named = paneTaskLabel(name);
+        if (named !== undefined) names.set(id, named);
+      },
       // A worker screen comes back without a dispatch, so its model is read off what it started on.
       screensBack(slot, projectPath) {
         const back = main.screensBack(slot, projectPath);
@@ -127,7 +140,9 @@ export function paneActions(main: PaneActionsMain): PaneActions {
       },
     }),
     modelOf: (id) => models.get(id) ?? null,
-    forget: (id) => { models.delete(id); },
+    names: () => Object.fromEntries(names),
+    nameOf: (id) => names.get(id),
+    forget: (id) => { models.delete(id); names.delete(id); },
     reap: bind(paneReap, main),
   };
 }

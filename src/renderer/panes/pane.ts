@@ -13,11 +13,13 @@ import { isWorker } from '../../shared/panes/terminals';
 // their questions of the screen rather than of the bytes. Lifted out of renderer.ts when that file
 // reached its size ceiling; it is the group in there that needs nothing but a pane.
 
-// `typedName` and `title` are the two things that can call a pane something other than its number.
-// `typedName` is what you typed on it and survives a restart; `title` is what the program in it set,
+// `typedName`, `taskName` and `title` are the three things that can call a pane something other than
+// its number. `typedName` is what you typed on it and survives a restart; `taskName` is what main
+// called it when it started work there, a card's title or a prompt's first words, as main's list of
+// open panes says it (OpenProjects' names); `title` is what the program in it set,
 // through the escape sequence every shell writes on every prompt, and dies with the program — the
 // exit handler in renderer.ts drops it, because nvim's own reset on the way out never arrives. Which of
-// the two wins is paneName's, in terminals.ts, beside the label they end up in — this only holds them.
+// the three wins is paneName's, in terminals.ts, beside the label they end up in — this only holds them.
 // `bell` is whether the pane is asking for you and whether its banner has already gone out, so a pane
 // that rings ten times does not raise ten of them.
 // `bellTimer` is the one verdict a pane has pending on its own bell, held so a second ring inside the
@@ -57,6 +59,7 @@ export type Pane = {
   // A worker folded to its name in the list, giving its room to the others.
   folded?: boolean;
   typedName?: string;
+  taskName?: string;
   title?: string;
   bell: Bell;
   bellTimer?: number;

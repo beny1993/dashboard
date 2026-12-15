@@ -33,9 +33,9 @@ panes is running something, as the close key is, and otherwise asks nothing.
 it is closed, and `pane list --all` lists the panes of every open project.
 
 A worker it starts runs in auto mode, ends by sending main a message, and says
-so on its pane either way: a yellow edge while it waits on a permission, which
+so on its pane either way: a yellow frame while it waits on a permission, which
 rings like a bell and raises a notification, and a green one when its turn is
-over. Going to the pane clears the edge, and so does the worker getting back to
+over. Going to the pane clears the colour, and so does the worker getting back to
 work. Main only runs a worker in, or closes, a pane it started, one it sent
 work, or one with nothing running in it. Main's own `pr land`, or its move of
 the card into Done or Cancelled, closes the worker's pane and says so on the
@@ -52,8 +52,8 @@ until you type its first prompt: your own Claude, not main's worker
 (workers-decision-7). Neither half takes the keyboard when clicked; the
 new pane takes it once it opens. The close key, or the cross in a worker's corner,
 closes it, asking first if something still runs in it; the fold key, or the
-arrow beside the cross, folds it to its name so the others share its room, and a
-click on the name or moving to it opens it again. The first focus key is main
+arrow beside the cross, folds it to its frame's top line so the others share its
+room, and a click on that line or moving to it opens it again. The first focus key is main
 and the next eight count down the list; past those, the down and up keys walk
 it, and it scrolls to keep the pane you are in in sight.
 
@@ -95,14 +95,33 @@ wrong place. When the pane is running a Claude Code agent the status bar also
 says what that agent has cost in tokens so far, read out of Claude Code's own
 logs on this machine — nothing is asked of any server.
 
+Each worker, and main, is drawn as its own framed box, the line between two
+workers the upper one's frame foot, its name set into the top line at the left
+(`╭ fix the login · terminal 3 ───╮`), the line stopping either side of it (panes-decision-5). A
+terminal gives up that row and the frame's sides and bottom, 3px each. The editor fills its window
+unframed, as before. The frame and name of the pane with the keyboard are in the focus colour, the
+others dimmed; a worker that is waiting on you or done colours its frame yellow or green. A folded
+worker is its frame's top line alone, its fold and close buttons in the line.
+
 A pane says what is in it as well as its number. A program can name its own pane
 by setting the terminal title — every shell does it on each prompt, and an agent
 can be told to say what it is working on — and the name key names one yourself,
-which beats the title and lasts across a restart. Leave the box empty to go back
-to following the title. A title goes when the program that set it exits, so a
-pane waiting on Enter to restart is back to its number. A long name is cut to
-what the line has room for. The number stays in front of both, because the focus
-keys are numbered.
+which beats the title and lasts across a restart. A pane main starts work in is
+named for that work, over the title and under a name you typed: `pane start
+--name`, else a shipped card's title (`review: <title>` for its review), else the
+first words of the prompt's first line. `pane list` and `pane status` print the
+same name in their label column. Main forgets it when the pane closes or the
+next start there names nothing; after a restart a card's agent is named again
+from its card, whether the pane host kept it or its screen came back, any other
+worker is not. Leave the box empty to go back to main's name, else the title. A
+title goes when the program that set it exits, so a pane waiting on Enter to
+restart is back to main's name, or its number when it has none. A long name is
+cut to what the line has room for. The name leads the label, `review: fix the
+login · terminal 3`, so a narrow frame keeps it; the number stays beside it,
+because the focus keys are numbered (panes-decision-6). A workers popup row puts
+the project first, then the label: `api · fix the login · terminal 4`. A name
+loses its control and format characters (a bidi override would turn the number
+around) and keeps the joiners a word or an emoji needs.
 
 A pane that rings the terminal bell to ask for you puts a pulsing red dot on its
 project along the top, turns that name yellow, and raises a system notification
