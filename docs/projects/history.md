@@ -22,3 +22,5 @@ One line per merged change: date and why.
 - 2026-12-08 — A `worktreeSetup` entry: a project's own setup run in every worktree the app makes
   in place of the frozen install. pragma's main linked `node_modules` from the checkout instead,
   which failed the repository's husky hook, so 13 of 16 briefs said to commit with --no-verify
+- 2026-12-15 — Project tabs reorder by dragging them, a line showing where they land: the move
+  keys were the only way, and a mouse reaching for a tab expects to drag it

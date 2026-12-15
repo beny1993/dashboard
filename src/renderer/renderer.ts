@@ -101,7 +101,7 @@ document.documentElement.classList.toggle('mac', isMac);
 const statusElement = document.getElementById('status') as HTMLElement;
 // The open projects are tabs along the title row; the foot bar holds a project's views on the left and
 // the focused pane on the right, so the two are never read as one list.
-const tabStrip = createTabStrip((index) => showPage(index));
+const tabStrip = createTabStrip((index) => showPage(index), (from, to) => moveProject(to, from));
 const modeSwitch = createModeSwitch((mode) => setMode(mode));
 const statusTerminal = document.createElement('span');
 statusTerminal.className = 'terminal';
@@ -519,14 +519,14 @@ const closeProject = createProjectCloser({
   showPage,
 });
 
-// Moves the project on screen to a position, the way you would drag a tab. Slots and shells are
-// untouched; only the order you cycle and jump through changes. Where it may land, and whether the page
-// you are on may move at all, are manager.ts's to answer.
-function moveProject(index: number): void {
-  if (index >= pages.length || !isProjectPage(pages[activeIndex])) return;
-  const target = projectPosition(index);
-  pages.splice(target, 0, ...pages.splice(activeIndex, 1));
-  activeIndex = target;
+// Moves a project to a position: the one on screen by its key, any tab by dragging it. Slots and shells
+// are untouched; only the order you cycle and jump through changes, and the page you are on stays the
+// one you are on. Where it may land, and whether the page may move at all, are manager.ts's to answer.
+function moveProject(index: number, from = activeIndex): void {
+  if (index >= pages.length || !isProjectPage(pages[from])) return;
+  const active = pages[activeIndex];
+  pages.splice(projectPosition(index), 0, ...pages.splice(from, 1));
+  activeIndex = pages.indexOf(active);
   renderStatus();
 }
 

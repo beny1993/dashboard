@@ -106,18 +106,19 @@ blurb for it; this is where the rest lives.
 
 The first tab along the top is the manager; every tab after it is one project,
 in the order you put them in. A click on a tab goes to it, the same as its jump
-key. A project cannot be moved in front of the manager, so the first two move
-keys both land it in tab 2. The next and previous keys walk the whole strip, so
-they pass through the manager on the way round. The window opens on the projects
-the last run was left on. Every worker pane's shell runs in a pane host outside
-the app, so a quit, a crash or an update leaves it running, and the next launch
-puts it back in its pane mid-job, screen and all. A pane whose shell did not
-survive (the machine restarted) and was running Claude Code comes back in that
-conversation, resumed in the folder it ran in. Closing the window asks first,
-because it stops every Claude screen; the worker shells are left running, unless
-they run in the app this time (no pane host, another Dashboard holds it, or it
-died), and then it says they are killed. The editor always stops, and starts
-fresh.
+key. A project tab dragged along the strip moves there, a line showing where it
+lands, and the tab you were on stays the one in front; letting go where it
+started moves nothing and switches nothing. The manager does not drag. A project
+cannot be moved in front of the manager, so the first two move keys both land
+it in tab 2, and a drag in front of it lands in tab 2 too. The next and previous keys walk the whole
+strip, so they pass through the manager on the way round. The window opens on the projects the last
+run was left on. Every worker pane's shell runs in a pane host outside the app, so a quit, a crash
+or an update leaves it running, and the next launch puts it back in its pane mid-job, screen and
+all. A pane whose shell did not survive (the machine restarted) and was running Claude Code comes
+back in that conversation, resumed in the folder it ran in. Closing the window asks first, because
+it stops every Claude screen; the worker shells are left running, unless they run in the app this
+time (no pane host, another Dashboard holds it, or it died), and then it says they are killed. The
+editor always stops, and starts fresh.
 
 The close key takes one project away instead, the one whose page you are on: its
 page, its shells and its editor go, whatever was in them, its tab goes with it
