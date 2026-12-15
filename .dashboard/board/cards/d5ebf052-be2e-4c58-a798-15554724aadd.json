@@ -5,8 +5,15 @@
   "priority": "high",
   "parent": null,
   "createdAt": "2026-12-15T11:58:00.593Z",
-  "updatedAt": "2026-12-15T11:58:12.926Z",
+  "updatedAt": "2026-12-15T12:04:27.336Z",
   "branch": "a-second-pnpm-install-takes-the-exec-bit-of",
-  "column": "Doing",
-  "order": 3
+  "pullRequest": 639,
+  "comments": [
+    {
+      "at": "2026-12-15T12:04:27.302Z",
+      "body": "Pull request #639 opened: Set node-pty's spawn-helper exec bit after every install https://github.com/naeemba/dashboard/pull/639"
+    }
+  ],
+  "column": "Review",
+  "order": 4
 }
