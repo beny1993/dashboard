@@ -222,8 +222,12 @@ Folders: `src/main/panes/`, `src/shared/panes/`, `src/renderer/panes/`.
   without the exec bit, and with no `build/Release` node-pty spawns through
   them: every spawn failed with `posix_spawnp failed`. The same patch sets the
   bit, and `spawn-helper.test.ts` checks both prebuilt helpers on every OS but
-  Windows. pnpm's build cache is off: a cached node-pty build, stored under the
-  current patch, restored the helpers without the bit (workflow-decision-3).
+  Windows.
+- Given a mac checkout that has installed once, when `pnpm install` runs again
+  on top, then a pane's shell still starts. pnpm sets the helpers back to the
+  tarball's 0644 on that install, and the root `postinstall`
+  (`scripts/node-pty-exec-bit.mjs`) sets them to 0755 again. pnpm's build cache
+  stays off, so the reset reaches no other checkout (workflow-decision-3).
 - Given a shell the pane host cannot start, when its pane asks for it, then the
   pane shows exit 127 and the log's line for the pane says `could not start:`
   and the spawn's own error.
